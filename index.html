@@ -16,6 +16,19 @@ button,select,input{font:inherit;color:inherit}
 </head>
 <body>
 <canvas id="c"></canvas>
+<script>
+/* Catch errors from the game script itself (must be installed before it loads). */
+window.addEventListener('error',function(e){
+ var b=document.getElementById('startupError');
+ if(!b){b=document.createElement('div');b.id='startupError';b.style.cssText='position:fixed;z-index:999999;left:8px;right:8px;bottom:8px;padding:12px;background:#350b0b;color:white;border:2px solid #ff5555;border-radius:10px;font:14px/1.5 system-ui;direction:rtl;max-height:40vh;overflow:auto';document.body.appendChild(b)}
+ b.textContent='خطأ تشغيل: '+(e.message||'تعذّر تحميل اللعبة')+' — حدّث الصفحة وأرسل لقطة لهذه الرسالة.';
+});
+window.addEventListener('unhandledrejection',function(e){
+ var b=document.getElementById('startupError');
+ if(!b){b=document.createElement('div');b.id='startupError';b.style.cssText='position:fixed;z-index:999999;left:8px;right:8px;bottom:8px;padding:12px;background:#350b0b;color:white;border:2px solid #ff5555;border-radius:10px;font:14px/1.5 system-ui;direction:rtl;max-height:40vh;overflow:auto';document.body.appendChild(b)}
+ b.textContent='خطأ تحميل: '+String(e.reason||'مشكلة غير معروفة');
+});
+</script>
 <style>
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(#0a0e1688,#020305ee);z-index:20;padding:12px;overflow:auto;touch-action:pan-y}
 .box{width:min(440px,100%);max-height:100%;overflow:auto;touch-action:pan-y;text-align:center;padding:14px}
@@ -103,7 +116,7 @@ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- renderer ---------- */
-const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!TOUCH,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'low-power'});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb9d8);scene.fog=new THREE.FogExp2(0x9bbbd0,.006);
 const camera=new THREE.PerspectiveCamera(68,1,.1,220);scene.add(camera);
 const hemi=new THREE.HemisphereLight(0xd8edff,0x67513a,1.15);scene.add(hemi);
