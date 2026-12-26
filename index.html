@@ -1,514 +1,93 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>GTA IRAQ CITY — OPEN WORLD</title>
-<meta name="claude:search" content="لعبة مدينة ثلاثية الأبعاد للمتصفح: استكشف الشوارع، اجمع الأدلة، شغّل الكهرباء، ونجّ صديقك. 3D urban survival game.">
+<meta name="theme-color" content="#111820"><title>GTA IRAQ CITY</title>
 <style>
-:root{--acc:#e8473f;--tx:#eee;--pn:#0d1016e6}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#05070b;color:var(--tx);font-family:system-ui,Tahoma,sans-serif;touch-action:none}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
-[hidden]{display:none!important}
-button,select,input{font:inherit;color:inherit}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9ac7e2;color:#fff;font-family:system-ui,Tahoma,sans-serif;touch-action:none}canvas{display:block}
+#loading{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:linear-gradient(#132332,#080d14);text-align:center;padding:24px}
+#loading h1{font-size:clamp(34px,9vw,58px);margin:0;color:#fff;text-shadow:0 4px 22px #e85d3f;direction:ltr}#loading p{color:#d3dce4}
+#bar{height:7px;width:min(300px,80vw);background:#ffffff25;border-radius:8px;overflow:hidden;margin:18px auto}#fill{height:100%;width:0;background:#f15b42;transition:width .3s}
+#menu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#07111bd9;padding:20px}#menu .panel{width:min(440px,100%);text-align:center;background:#111c28ed;border:1px solid #ffffff24;border-radius:22px;padding:24px;box-shadow:0 18px 60px #0008}
+h2{margin:0 0 8px;font-size:28px}button{font:inherit;color:white;border:1px solid #ffffff35;background:#263646;border-radius:13px;padding:13px 16px;font-weight:750;cursor:pointer;touch-action:manipulation}button.primary{background:#e9503e;border-color:#e9503e}#menu button{width:100%;margin-top:10px}#menu p{color:#c5d1db;line-height:1.6}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}.panelhud{background:#07111bc9;border:1px solid #ffffff28;border-radius:12px;padding:8px 11px;text-shadow:0 1px 2px #000;font-size:13px}
+#stats{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;min-width:145px}#mission{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;max-width:45vw}#map{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 12px);left:10px;width:112px;height:112px;border-radius:50%;border:2px solid #fff9;background:#07111bdb}
+#toast{position:absolute;top:25%;left:50%;transform:translateX(-50%);max-width:85vw;text-align:center;font-weight:800;font-size:17px;text-shadow:0 2px 5px #000;opacity:0;transition:opacity .25s}
+#controls{position:absolute;inset:0;display:none;pointer-events:none}.stick{position:absolute;bottom:28px;width:126px;height:126px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff66;pointer-events:auto;touch-action:none}.stick:after{content:'';position:absolute;width:48px;height:48px;border-radius:50%;background:#ffffff8a;left:37px;top:37px}
+#joy{left:18px}.actions{position:absolute;right:15px;bottom:25px;display:grid;grid-template-columns:repeat(2,64px);gap:9px;pointer-events:auto}.actions button{width:64px;height:58px;padding:3px;border-radius:50%;background:#142333d9;font-size:12px}
+#topbuttons{position:absolute;right:10px;top:100px;display:flex;gap:6px;pointer-events:auto}#topbuttons button{padding:8px 11px;font-size:12px}
+#err{position:fixed;z-index:50;bottom:8px;left:8px;right:8px;background:#490d0d;color:#fff;border:2px solid #ff6868;border-radius:12px;padding:12px;direction:ltr;display:none;max-height:35vh;overflow:auto;font:12px/1.5 monospace}
+@media(hover:none),(pointer:coarse){#controls{display:block}}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<script>
-/* Catch errors from the game script itself (must be installed before it loads). */
-window.addEventListener('error',function(e){
- var b=document.getElementById('startupError');
- if(!b){b=document.createElement('div');b.id='startupError';b.style.cssText='position:fixed;z-index:999999;left:8px;right:8px;bottom:8px;padding:12px;background:#350b0b;color:white;border:2px solid #ff5555;border-radius:10px;font:14px/1.5 system-ui;direction:rtl;max-height:40vh;overflow:auto';document.body.appendChild(b)}
- b.textContent='خطأ تشغيل: '+(e.message||'تعذّر تحميل اللعبة')+' — حدّث الصفحة وأرسل لقطة لهذه الرسالة.';
-});
-window.addEventListener('unhandledrejection',function(e){
- var b=document.getElementById('startupError');
- if(!b){b=document.createElement('div');b.id='startupError';b.style.cssText='position:fixed;z-index:999999;left:8px;right:8px;bottom:8px;padding:12px;background:#350b0b;color:white;border:2px solid #ff5555;border-radius:10px;font:14px/1.5 system-ui;direction:rtl;max-height:40vh;overflow:auto';document.body.appendChild(b)}
- b.textContent='خطأ تحميل: '+String(e.reason||'مشكلة غير معروفة');
-});
+<div id="loading"><div><h1>GTA IRAQ CITY</h1><p id="loadtext">جاري تجهيز المدينة...</p><div id="bar"><div id="fill"></div></div><small>عالم مفتوح ثلاثي الأبعاد</small></div></div>
+<div id="menu" style="display:none"><div class="panel"><h2>GTA IRAQ CITY</h2><p>مدينة عراقية مفتوحة للتجول والقيادة. استكشف الشوارع، قد السيارات، وأنجز التحديات.</p><button class="primary" id="play">دخول العالم المفتوح</button><button id="missionBtn">بدء مهمة توصيل</button><button id="reset">إعادة ضبط الحفظ</button><p style="font-size:11px">نسخة متصفح تجريبية قابلة للعب — تحتاج اتصال إنترنت لتحميل نماذج 3D.</p></div></div>
+<div id="hud"><div id="stats" class="panelhud">💵 <b id="money">500</b> دينار تجريبي<br>🚗 <span id="vehicleState">مشياً</span><br>🌤️ <span id="clock">نهار</span></div><div id="mission" class="panelhud">الهدف: استكشف المدينة بحرية</div><canvas id="map" width="180" height="180"></canvas><div id="toast"></div><div id="topbuttons"><button id="exitCar">ترجّل</button><button id="pause">القائمة</button></div><div id="controls"><div class="stick" id="joy"></div><div class="actions"><button id="run">ركض</button><button id="jump">قفز</button><button id="interact">تفاعل</button><button id="brake">فرامل</button></div></div></div>
+<div id="err"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+const $=id=>document.getElementById(id), err=$('err');
+function report(e){err.style.display='block';err.textContent='GAME ERROR: '+(e?.stack||e?.message||e);$('loadtext').textContent='تعذّر تشغيل اللعبة — أرسل صورة الخطأ.'}
+window.addEventListener('error',e=>report(e.error||e.message));window.addEventListener('unhandledrejection',e=>report(e.reason));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c5e5);scene.fog=new THREE.Fog(0x91c5e5,180,650);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x88745e,2));const sun=new THREE.DirectionalLight(0xffe4c1,2.1);sun.position.set(-90,150,80);scene.add(sun);
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const asphalt=mat(0x30383d),sidewalk=mat(0xb9b3a5),sand=mat(0xc6a77c),glass=new THREE.MeshStandardMaterial({color:0x31546a,metalness:.35,roughness:.22}),white=mat(0xe7e3d9),yellow=mat(0xe9b83f);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),mat(0x9caa82));ground.rotation.x=-Math.PI/2;ground.position.y=-.13;scene.add(ground);
+const city=new THREE.Group();scene.add(city);
+function road(x,z,w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);m.rotation.x=-Math.PI/2;m.position.set(x,.005,z);city.add(m);for(let i=-Math.floor(d/18);i<=Math.floor(d/18);i++){const line=new THREE.Mesh(new THREE.PlaneGeometry(.22,5),yellow);line.rotation.x=-Math.PI/2;line.position.set(x,.018,z+i*18);city.add(line)}}
+for(let i=-5;i<=5;i++){road(i*72,0,18,820);road(0,i*72,820,18)}
+function building(x,z,w,d,h,seed){const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[mat(0xc6b59b),mat(0xb7c1c4),mat(0xd6c6ae),mat(0x9eaeb0)][seed%4]);base.position.y=h/2;g.add(base);
+const floors=Math.max(2,Math.floor(h/3.1));for(let f=0;f<floors;f++){for(let side of [-1,1])for(let k=0;k<Math.max(2,Math.floor(w/3.5));k++){const win=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.25,.09),glass);win.position.set(-w/2+1.7+k*(w-2.5)/Math.max(1,Math.floor(w/3.5)-1),1.9+f*3.1,side*(d/2+.05));g.add(win)}}
+const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.7,.45,d*.7),mat(0x8d8174));roof.position.y=h+.22;g.add(roof);g.position.set(x,0,z);city.add(g);
+const walk=new THREE.Mesh(new THREE.BoxGeometry(w+3,.22,d+3),sidewalk);walk.position.set(x,.02,z);city.add(walk)}
+let seed=1;for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){if(Math.abs(x)%1===0&&Math.abs(z)%1===0&&Math.random()>.12){let px=x*72+(x%2?26:-26),pz=z*72+(z%2?26:-26);building(px,pz,24+Math.random()*12,24+Math.random()*12,12+Math.random()*44,seed++)}}
+function tree(x,z){const g=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,3,7),mat(0x745238));tr.position.y=1.5;g.add(tr);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.2,1),mat(0x42764b));crown.position.y=4;g.add(crown);g.position.set(x,0,z);city.add(g)}
+for(let i=0;i<65;i++)tree((Math.random()-.5)*700,(Math.random()-.5)*700);
+function lamp(x,z){const g=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,7,8),mat(0x3d4548));pole.position.y=3.5;g.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(2,.12,.12),mat(0x3d4548));arm.position.set(.8,6.8,0);g.add(arm);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.25,8,8),new THREE.MeshBasicMaterial({color:0xffe7ae}));bulb.position.set(1.7,6.7,0);g.add(bulb);g.position.set(x,0,z);city.add(g)}
+for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++)if((i+j)%2===0){lamp(i*72+12,j*72+12);lamp(i*72-12,j*72-12)}
+// Character: load an animated humanoid GLB; visible fallback is a shaped mannequin, not a cube.
+const player=new THREE.Group();scene.add(player);let mixer=null,actions={},activeAction=null;
+function fallbackHuman(){const g=new THREE.Group();const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,10),mat(0x315c83));torso.position.y=1.35;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(0xb98769));head.position.y=2.35;g.add(head);for(let s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.85,4,8),mat(0x252d39));leg.position.set(s*.23,.48,0);g.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.75,4,8),mat(0xb98769));arm.position.set(s*.58,1.42,0);g.add(arm)}return g}
+const human=fallbackHuman();player.add(human);let humanLoaded=false;
+const loader=new GLTFLoader();loader.load('https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb',g=>{player.remove(human);const model=g.scene;model.scale.setScalar(.72);model.position.y=0;player.add(model);humanLoaded=true;mixer=new THREE.AnimationMixer(model);for(const clip of g.animations)actions[clip.name]=mixer.clipAction(clip);playAnim('Idle')},undefined,()=>{});
+function playAnim(name){if(!actions[name])return;const a=actions[name];if(activeAction!==a){activeAction?.fadeOut(.2);a.reset().fadeIn(.2).play();activeAction=a}}
+const truck=new THREE.Group();scene.add(truck);let truckModel=false;
+loader.load('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMilkTruck/glTF-Binary/CesiumMilkTruck.glb',g=>{const model=g.scene;model.scale.setScalar(.85);model.rotation.y=Math.PI;truck.add(model);truckModel=true},undefined,()=>{});
+function makeCar(color=0x2d6eab){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(2.25,.72,4.4),mat(color,.45));body.position.y=.85;g.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.8,2.05),glass);cabin.position.set(0,1.55,-.2);g.add(cabin);for(const x of [-1,1])for(const z of [-1.45,1.45]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,16),mat(0x16191c));w.rotation.z=Math.PI/2;w.position.set(x*1.12,.48,z);g.add(w)}for(const x of [-.72,.72]){const l=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.06),mat(0xffe6a2));l.position.set(x,.9,2.23);g.add(l)}return g}
+const cars=[];for(let i=0;i<9;i++){const c=makeCar([0x2d6eab,0x9d3434,0xeeeeea,0x25282b,0x357a55][i%5]);c.position.set(-300+i*72,.0,-40+(i%3)*18);scene.add(c);cars.push({mesh:c,speed:0,angle:0})}
+const playerState={speed:0,angle:0,inCar:false,car:null,y:0,vy:0,money:500,mission:false,target:null};
+const colliders=[]; // generated city blocks
+let keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joy={x:0,y:0},drag=null,camYaw=0,camPitch=.22;
+const stick=$('joy');stick.addEventListener('pointerdown',e=>{drag=e.pointerId;stick.setPointerCapture(drag);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===drag)moveStick(e)});function moveStick(e){const r=stick.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),m=45;joy.x=Math.max(-1,Math.min(1,x/m));joy.y=Math.max(-1,Math.min(1,y/m));stick.style.setProperty('--x',(joy.x*25)+'px');stick.style.setProperty('--y',(joy.y*25)+'px');stick.style.background='radial-gradient(circle at '+(50+joy.x*25)+'% '+(50+joy.y*25)+'%,#ffffff70,#ffffff20)'}
+stick.addEventListener('pointerup',()=>{drag=null;joy={x:0,y:0}});stick.addEventListener('pointercancel',()=>{drag=null;joy={x:0,y:0}});
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.38)dragCam={x:e.clientX,y:e.clientY}});let dragCam=null;
+renderer.domElement.addEventListener('pointermove',e=>{if(dragCam){camYaw-=(e.clientX-dragCam.x)*.006;camPitch=Math.max(-.05,Math.min(.75,camPitch+(e.clientY-dragCam.y)*.004));dragCam={x:e.clientX,y:e.clientY}}});addEventListener('pointerup',()=>dragCam=null);
+function nearestCar(){let best=null,d=5;for(const c of cars){const q=c.mesh.position.distanceTo(player.position);if(q<d){d=q;best=c}}return best}
+function interact(){if(playerState.inCar){playerState.inCar=false;player.visible=true;player.position.copy(playerState.car.mesh.position);player.position.x+=2.5;playerState.car=null;$('vehicleState').textContent='مشياً';return}const c=nearestCar();if(c){playerState.inCar=true;player.visible=false;playerState.car=c;$('vehicleState').textContent='داخل سيارة';toast('ركبت السيارة — استخدم العصا للقيادة');return}if(playerState.mission&&player.position.distanceTo(playerState.target)<7){playerState.money+=250;playerState.mission=false;$('money').textContent=playerState.money;$('mission').textContent='المهمة اكتملت! +250 دينار تجريبي';toast('أحسنت! حصلت على مكافأة 250');save()}}
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,2400)}
+$('interact').onclick=interact;$('exitCar').onclick=()=>{if(playerState.inCar)interact()};$('run').onclick=()=>{running=!running;toast(running?'ركض':'مشي')};let running=false;$('jump').onclick=()=>{if(!playerState.inCar&&playerState.y<=.02)playerState.vy=7};$('brake').onclick=()=>{if(playerState.car)playerState.car.speed*=.5};
+$('play').onclick=()=>begin(false);$('missionBtn').onclick=()=>begin(true);$('reset').onclick=()=>{localStorage.removeItem('iraqcity-save');playerState.money=500;$('money').textContent='500';toast('تمت إعادة الحفظ')};
+function begin(mission){$('menu').style.display='none';$('hud').style.display='block';player.position.set(0,0,8);playerState.money=+(localStorage.getItem('iraqcity-money')||500);$('money').textContent=playerState.money;if(mission){playerState.mission=true;playerState.target=new THREE.Vector3(150,0,-150);$('mission').textContent='مهمة توصيل: اذهب إلى العلامة الذهبية في الجهة المقابلة.';marker.position.copy(playerState.target)}else{$('mission').textContent='الهدف: استكشف المدينة بحرية'}toast('أهلاً بك في مدينة العراق!')}
+const marker=new THREE.Mesh(new THREE.CylinderGeometry(3,3,.2,24),new THREE.MeshBasicMaterial({color:0xffd13d}));marker.position.set(150,.2,-150);scene.add(marker);
+function save(){localStorage.setItem('iraqcity-money',String(playerState.money))}
+$('pause').onclick=()=>{$('hud').style.display='none';$('menu').style.display='flex';playerState.speed=0};
+function update(dt){const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;const turn=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+if(playerState.inCar&&playerState.car){const c=playerState.car;c.speed+=(forward*18-c.speed*1.8)*dt;if(keys[' ']||$('brake').dataset.down)c.speed*=.94;c.angle+=turn*dt*(.9+Math.min(1,Math.abs(c.speed)/12));c.mesh.rotation.y=c.angle;c.mesh.position.x+=Math.sin(c.angle)*c.speed*dt;c.mesh.position.z+=Math.cos(c.angle)*c.speed*dt;player.position.copy(c.mesh.position)}
+else{playerState.angle+=turn*dt*2.2;const speed=(running?8:4.2)*Math.abs(forward);player.position.x+=Math.sin(playerState.angle)*forward*speed*dt;player.position.z+=Math.cos(playerState.angle)*forward*speed*dt;playerState.vy-=18*dt;playerState.y=Math.max(0,playerState.y+playerState.vy*dt);if(playerState.y===0)playerState.vy=0;player.position.y=playerState.y;player.rotation.y=playerState.angle;playAnim(Math.abs(forward)>.1?(running?'Running':'Walking'):'Idle')}
+if(mixer)mixer.update(dt);
+const focus=playerState.inCar?playerState.car.mesh.position:player.position;const dist=playerState.inCar?11:8;const target=new THREE.Vector3(focus.x-Math.sin(camYaw)*dist,focus.y+3+camPitch*4,focus.z-Math.cos(camYaw)*dist);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(focus.x,focus.y+1.2,focus.z);
+const t=performance.now()*.00002,day=Math.sin(t)>-.15;scene.background.set(day?0x91c5e5:0x15243a);scene.fog.color.copy(scene.background);sun.intensity=day?2.1:.45;$('clock').textContent=day?'نهار':'ليل';
+if(playerState.mission){marker.rotation.y+=dt;marker.position.y=.3+Math.sin(performance.now()*.003)*.3}
+drawMap(focus)}
+function drawMap(p){const c=$('map').getContext('2d');c.clearRect(0,0,180,180);c.fillStyle='#15212a';c.fillRect(0,0,180,180);c.strokeStyle='#7c8991';c.lineWidth=7;for(let i=0;i<11;i++){let n=90+i*72/4;c.beginPath();c.moveTo(n,0);c.lineTo(n,180);c.moveTo(0,n);c.lineTo(180,n);c.stroke()}c.fillStyle='#ffe05b';c.beginPath();c.arc(90+Math.max(-75,Math.min(75,(p.x/600)*180)),90+Math.max(-75,Math.min(75,(p.z/600)*180)),5,0,7);c.fill()}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if($('hud').style.display==='block')update(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
+$('fill').style.width='100%';$('loadtext').textContent='تم تجهيز المدينة — النماذج ثلاثية الأبعاد تُحمّل بالخلفية';setTimeout(()=>$('loading').style.display='none',900);$('menu').style.display='flex';
 </script>
-<style>
-.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(#0a0e1688,#020305ee);z-index:20;padding:12px;overflow:auto;touch-action:pan-y}
-.box{width:min(440px,100%);max-height:100%;overflow:auto;touch-action:pan-y;text-align:center;padding:14px}
-h1{font-size:clamp(30px,9vw,54px);letter-spacing:2px;direction:ltr;color:#fff;text-shadow:0 0 22px var(--acc),0 3px 0 #5a0d0a;line-height:1.1}
-h2{font-size:24px;margin-bottom:8px}p{line-height:1.7;color:#c9ced8;font-size:14px;margin:8px 0}
-.btn{display:block;width:100%;margin-top:9px;padding:12px;border-radius:10px;border:1px solid #ffffff33;background:var(--pn);cursor:pointer;font-weight:700;touch-action:manipulation}
-.btn.p{background:var(--acc);border-color:var(--acc)}
-.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--pn);padding:9px 12px;border-radius:10px;margin-top:8px}
-.opt select,.opt input{background:#222833;border:0;border-radius:6px;padding:4px;max-width:55%}
-</style>
-<div class="screen" id="menu"><div class="box">
- <h1>GTA IRAQ<br>CITY</h1>
- <p>عالم مفتوح ثلاثي الأبعاد مستوحى من أجواء GTA — تجوّل، قد السيارات، واكتشف المدينة.</p>
- <button class="btn p" id="freeRoam">دخول العالم المفتوح</button>
- <button class="btn" id="start">ابدأ طور المهام</button>
- <button class="btn" id="setBtn">Settings — الإعدادات</button>
- <button class="btn" id="helpBtn">طريقة اللعب</button>
- <p id="best"></p>
-</div></div>
-<div class="screen" id="settings" hidden><div class="box"><h2>الإعدادات</h2>
- <label class="opt">الجرافيكس<select id="qual"><option value="0">منخفض</option><option value="1">متوسط</option><option value="2">عالي</option></select></label>
- <label class="opt">حساسية الكاميرا<input type="range" id="sens" min="0.3" max="2.5" step="0.1"></label>
- <label class="opt">الصوت<input type="range" id="vol" min="0" max="1" step="0.05"></label>
- <label class="opt">الإضاءة<input type="range" id="bright" min="0.7" max="2" step="0.05"></label>
- <label class="opt">عكس النظر العمودي<input type="checkbox" id="inv"></label>
- <button class="btn p" id="setBack">رجوع</button></div></div>
-<div class="screen" id="help" hidden><div class="box"><h2>طريقة اللعب</h2>
- <p><b>الحاسبة:</b> WASD للحركة، Shift للركض، E للدخول أو الخروج من السيارة والتفاعل، الماوس للنظر، V لتغيير المنظور، Esc للإيقاف.</p>
- <p><b>الهاتف:</b> العصا يسار للحركة والقيادة، اسحب يمين للنظر، وزر التفاعل للدخول والخروج من السيارات.</p>
- <p>العالم المفتوح للتجول والقيادة بحرية. وطور المهام يحتوي على ثلاث مهمات منفصلة.</p><p style="opacity:.65;font-size:11px">نموذج الشخصية: Mannequin Man by vinish.dev · CC BY 4.0</p>
- <button class="btn p" id="helpBack">رجوع</button></div></div>
-<div class="screen" id="pause" hidden><div class="box"><h2>متوقفة</h2>
- <button class="btn p" id="resume">متابعة</button><button class="btn" id="pRestart">Restart — إعادة</button>
- <button class="btn" id="pSet">Settings — الإعدادات</button><button class="btn" id="pMenu">القائمة الرئيسية</button></div></div>
-<div class="screen" id="stageClear" hidden><div class="box"><h2 id="clearTitle">اكتملت المهمة</h2><p id="clearText"></p><button class="btn p" id="nextStage">المرحلة التالية</button><button class="btn" id="clearMenu">القائمة الرئيسية</button></div></div>
-<div class="screen" id="end" hidden><div class="box"><h2 id="endT"></h2><p id="endP"></p><p id="endS"></p>
- <button class="btn p" id="eRestart">العب من جديد</button><button class="btn" id="eMenu">القائمة الرئيسية</button></div></div>
-
-<style>
-#hud{position:fixed;inset:0;pointer-events:none;z-index:5;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#stats{position:absolute;top:8px;right:8px;width:170px;background:#0009;border-radius:10px;padding:8px;font-size:12px}
-#timer{font-size:24px;font-weight:800;text-align:center;direction:ltr}
-.bar{height:7px;background:#fff2;border-radius:4px;overflow:hidden;margin:2px 0 4px}.bar i{display:block;height:100%}
-#tasks{position:absolute;top:8px;left:8px;max-width:min(260px,44vw);background:#0009;border-radius:10px;padding:8px;font-size:12px;line-height:1.6}
-#tasks b{color:#ffd54a}
-#map{position:absolute;left:8px;bottom:8px;width:120px;height:120px;border-radius:50%;background:#000a;border:1px solid #fff4}
-#msg{position:absolute;top:30%;left:0;right:0;text-align:center;font-size:17px;font-weight:700;text-shadow:0 0 8px #000,0 0 3px #000;padding:0 20px;transition:opacity .4s}
-#prompt{position:absolute;bottom:24%;left:50%;transform:translateX(-50%);background:#000c;border:1px solid #ffd54a;border-radius:8px;padding:6px 14px;font-size:14px;white-space:nowrap}
-#fx{position:absolute;inset:0;box-shadow:inset 0 0 120px #000;transition:box-shadow .3s}
-#scare{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000d}
-#scare svg{width:min(80vw,80vh);height:min(80vw,80vh)}
-body.touch #map{left:50%;transform:translateX(-50%);width:92px;height:92px}
-#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
-#joy{position:absolute;left:22px;bottom:30px;width:130px;height:130px;border-radius:50%;background:#fff1;border:2px solid #fff4;pointer-events:auto}
-#knob{position:absolute;left:38px;top:38px;width:54px;height:54px;border-radius:50%;background:#fff6}
-.tb{position:absolute;width:60px;height:60px;border-radius:50%;background:#0008;border:2px solid #fff5;pointer-events:auto;font-size:12px;font-weight:700}
-.tb.on{background:var(--acc)}
-#bJump{right:20px;bottom:34px;width:72px;height:72px}#bRun{right:104px;bottom:20px}#bUse{right:24px;bottom:122px;border-color:#ffd54a}#bLight{right:100px;bottom:96px}#bPause{left:50%;top:6px;width:40px;height:40px;transform:translateX(-50%)}#bView{right:172px;bottom:40px;width:48px;height:48px}
-</style>
-<div id="hud" hidden>
- <div id="fx"></div>
- <div id="stats"><div id="timer">10:00</div>🔦 البطارية <span id="batN"></span><div class="bar"><i id="bat" style="background:#ffd54a"></i></div>🏃 الطاقة<div class="bar"><i id="sta" style="background:#4fc3f7"></i></div>❤️ <span id="hp"></span> &nbsp; 📄 <span id="docs"></span><div id="inv2"></div></div>
- <div id="tasks"></div>
- <canvas id="map" width="240" height="240"></canvas>
- <div id="msg"></div><div id="prompt" hidden></div>
- <div id="scare" hidden><svg viewBox="0 0 100 100"><path d="M50 4C20 4 14 35 20 58c4 16 14 38 30 38s26-22 30-38C86 35 80 4 50 4Z" fill="#111" stroke="#333"/><ellipse cx="35" cy="40" rx="8" ry="11" fill="#fff"/><ellipse cx="65" cy="40" rx="8" ry="11" fill="#fff"/><circle cx="36" cy="42" r="2.5" fill="#c00"/><circle cx="64" cy="42" r="2.5" fill="#c00"/><path d="M34 66q16-8 32 0q-8 24-16 24t-16-24Z" fill="#400"/></svg></div>
-</div>
-<div id="touch" hidden>
- <div id="joy"><div id="knob"></div></div>
- <button class="tb" id="bJump">قفز</button><button class="tb" id="bRun">ركض</button><button class="tb" id="bUse">تفاعل</button><button class="tb" id="bLight">مصباح</button><button class="tb" id="bView">منظور</button><button class="tb" id="bPause">⏸</button>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-<script>
-'use strict';
-const $=id=>document.getElementById(id);
-if(!window.THREE){$('best').textContent='ما تحمّلت مكتبة Three.js. تأكد من الإنترنت وحدّث الصفحة.';$('start').disabled=true;throw new Error('no three')}
-const TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
-if(TOUCH)document.body.classList.add('touch');
-const store={get(k){try{return JSON.parse(localStorage.getItem('etc_'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('etc_'+k,JSON.stringify(v))}catch(e){}}};
-const CFG=Object.assign({qual:TOUCH?1:2,sens:1,vol:.7,bright:1,inv:false},store.get('cfg')||{});
-let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-
-/* ---------- renderer ---------- */
-const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'low-power'});
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb9d8);scene.fog=new THREE.FogExp2(0x9bbbd0,.006);
-const camera=new THREE.PerspectiveCamera(68,1,.1,220);scene.add(camera);
-const hemi=new THREE.HemisphereLight(0xd8edff,0x67513a,1.15);scene.add(hemi);
-const moon=new THREE.DirectionalLight(0xffe2b2,1.25);moon.shadow.mapSize.set(1024,1024);
-Object.assign(moon.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:120});moon.shadow.bias=-.0008;scene.add(moon,moon.target);
-const flash=new THREE.SpotLight(0xfff2cc,0,34,.48,.45,1.2);flash.shadow.mapSize.set(512,512);flash.shadow.bias=-.001;scene.add(flash,flash.target);
-const pool=[0,1,2,3,4].map(()=>{const l=new THREE.PointLight(0xffb45a,0,18,1.6);scene.add(l);return l});
-
-/* ---------- textures ---------- */
-function tex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
-const noise=(g,w,h,n,a)=>{for(let i=0;i<n;i++){const v=rnd()*120|0;g.fillStyle=`rgba(${v},${v},${v},${a})`;g.fillRect(rnd()*w,rnd()*h,1+rnd()*3,1+rnd()*3)}};
-const facades=['#4a4652','#5a4a42','#3d4a52','#514c44'].map(col=>{const cells=[];for(let y=0;y<4;y++)for(let x=0;x<4;x++)cells.push([x*32+8,y*32+7,rnd()]);
- const base=tex(128,128,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);noise(g,w,h,500,.25);for(const[x,y,r]of cells){g.fillStyle='#222';g.fillRect(x-2,y-2,20,22);g.fillStyle=r<.12?'#c8a45a':'#0d131c';g.fillRect(x,y,16,18);g.fillStyle='#222';g.fillRect(x+7,y,2,18);if(r>.85){g.strokeStyle='#5a4030';g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x+16,y+18);g.stroke()}}});
- const em=tex(128,128,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(const[x,y,r]of cells)if(r<.12){g.fillStyle='#8a6a30';g.fillRect(x,y,16,18)}});
- return new THREE.MeshPhongMaterial({map:base,emissiveMap:em,emissive:0xffffff,shininess:4})});
-const asphalt=tex(256,256,(g,w,h)=>{g.fillStyle='#23252a';g.fillRect(0,0,w,h);noise(g,w,h,2600,.3);g.strokeStyle='#0f1012';for(let i=0;i<7;i++){g.beginPath();let x=rnd()*w,y=rnd()*h;g.moveTo(x,y);for(let j=0;j<5;j++){x+=rnd()*30-15;y+=rnd()*30-15;g.lineTo(x,y)}g.stroke()}},30,30);
-const paving=tex(128,128,(g,w,h)=>{g.fillStyle='#4a4b4e';g.fillRect(0,0,w,h);noise(g,w,h,800,.25);g.strokeStyle='#2b2c2e';for(let i=0;i<=128;i+=32){g.strokeRect(i,0,0,128);g.strokeRect(0,i,128,0)}},9,9);
-const brick=tex(128,128,(g,w,h)=>{g.fillStyle='#2e1d18';g.fillRect(0,0,w,h);for(let y=0;y<8;y++)for(let x=-1;x<4;x++){g.fillStyle=`hsl(12,30%,${20+rnd()*9}%)`;g.fillRect(x*36+(y%2)*18,y*16,33,13)}},3,1.5);
-const mat=(c,o={})=>new THREE.MeshPhongMaterial(Object.assign({color:c,shininess:8},o));
-const M={wall:mat(0xffffff,{map:brick}),pave:mat(0xffffff,{map:paving}),dark:mat(0x17191d),metal:mat(0x59616b,{shininess:40}),wood:mat(0x5b3f28),paint:mat(0xb9b39a),glass:mat(0x101a26,{shininess:90}),bulb:new THREE.MeshBasicMaterial({color:0xffc877}),red:mat(0x7a1f1c,{shininess:50}),blue:mat(0x1d3a6b,{shininess:50}),rust:mat(0x6b4326),white:mat(0xbfc3c7),green:mat(0x1f3a2a),skin:mat(0xc99a77),jacket:mat(0x8c2f28),pants:mat(0x222b3d),shadow:new THREE.MeshPhongMaterial({color:0x050507,emissive:0x070008,transparent:true,opacity:.92}),eye:new THREE.MeshBasicMaterial({color:0xff2b1f,fog:false}),water:mat(0x14302e,{shininess:120})};
-const world=new THREE.Group();scene.add(world);
-const BOX=new THREE.BoxGeometry(1,1,1),colliders=[];
-function box(w,h,d,m,x,y,z,parent=world,cast=true){const o=new THREE.Mesh(BOX,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
-function solid(x,z,w,d,h){const c={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,on:true};colliders.push(c);return c}
-function block(w,h,d,m,x,z){box(w,h,d,m,x,h/2,z);return solid(x,z,w,d,h)}
-
-/* ---------- city ---------- */
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat(0xffffff,{map:asphalt,shininess:22}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;world.add(ground);
-const C=i=>(i-2)*32,LINES=[-80,-48,-16,16,48,80],buildings=[];let stage=1;
-function building(x,z,w,d,h){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,fw=[d,d,w,w,w,w];
- for(let f=0;f<6;f++)for(let v=0;v<4;v++){const i=f*4+v;if(f===2||f===3)uv.setXY(i,.01,.01);else uv.setXY(i,uv.getX(i)*Math.round(fw[f]/8+.4),uv.getY(i)*Math.round(h/11+.4))}
- const o=new THREE.Mesh(g,facades[rnd()*4|0]);o.position.set(x,h/2,z);o.castShadow=o.receiveShadow=true;world.add(o);solid(x,z,w,d,h);
- box(w+.4,.5,d+.4,M.dark,x,h+.25,z,world,false);box(2,1.2,2,M.metal,x+w*.2,h+1,z-d*.15,world,false);
- box(2.2,3,.15,M.dark,x,1.5,z+d/2+.08,world,false);box(3.4,.18,1,M.rust,x,3.2,z+d/2+.5,world,false);buildings.push({x,z,w,d})}
-const SPECIAL={'0,3':1,'4,1':1,'1,0':1,'2,2':1};
-for(let i=0;i<5;i++)for(let j=0;j<5;j++){const x=C(i),z=C(j);box(22,.12,22,M.pave,x,.06,z,world,false);
- if(SPECIAL[i+','+j])continue;
- for(const sx of[-1,1])for(const sz of[-1,1])if(rnd()>.1)building(x+sx*5.4,z+sz*5.4,8+rnd()*1.6,8+rnd()*1.6,7+rnd()*16);else block(3,1.1,3,M.rust,x+sx*5,z+sz*5)}
-/* road markings */
-for(const l of LINES)for(let t=-78;t<80;t+=8){if(LINES.some(k=>Math.abs(t-k)<6))continue;box(.22,.02,3,M.paint,l,.012,t,world,false);box(3,.02,.22,M.paint,t,.012,l,world,false)}
-/* border wall and gate */
-const GX=-16; // حدود العالم مفتوحة، بدون جدران تحاصر اللاعب
-box(1.4,8,2.4,M.metal,GX-4.4,4,-88);box(1.4,8,2.4,M.metal,GX+4.4,4,-88);box(10,.9,1,M.metal,GX,7.8,-88);
-const gate=new THREE.Group();world.add(gate);for(let k=-3.5;k<=3.5;k+=.7)box(.18,6,.18,M.metal,GX+k,3,-88,gate);box(7.6,.3,.3,M.rust,GX,4.5,-88,gate);box(7.6,.3,.3,M.rust,GX,1.5,-88,gate);
-const gateCol=solid(GX,-88,8,.6,9);
-const gateLamp=box(.6,.6,.6,new THREE.MeshBasicMaterial({color:0xff2020,fog:false}),GX,8.6,-88,world,false);
-
-/* structures with doors */
-function structure(cx,cz,sign,doorMat){const W=14,D=12,H=4.2,t=.5,z1=cz+D/2,z0=cz-D/2;
- block(W,H,t,M.wall,cx,z0);block(t,H,D,M.wall,cx-W/2,cz);block(t,H,D,M.wall,cx+W/2,cz);
- block(5.6,H,t,M.wall,cx-4.2,z1);block(5.6,H,t,M.wall,cx+4.2,z1);box(2.8,1,t,M.wall,cx,H-.5,z1);
- const door=box(2.8,3.2,.25,doorMat,cx,1.6,z1);const col=solid(cx,z1,2.8,.4,4);
- const board=new THREE.Mesh(new THREE.PlaneGeometry(6,1.2),new THREE.MeshBasicMaterial({map:tex(320,64,(g,w,h)=>{g.fillStyle='#111';g.fillRect(0,0,w,h);g.strokeStyle='#d8b45a';g.lineWidth=4;g.strokeRect(2,2,w-4,h-4);g.fillStyle='#f4dc9a';g.font='bold 34px Tahoma';g.textAlign='center';g.textBaseline='middle';g.fillText(sign,w/2,h/2+2)})}));
- board.position.set(cx,H+.7,z1+.05);world.add(board);return{door,col,x:cx,z:z1}}
-const police=structure(C(0),C(3),'الشرطة',M.red),power=structure(C(4),C(1),'محطة الكهرباء',M.blue),house=structure(C(1),C(0),'بيت رقم ١٣',M.wood);
-block(3,1.1,1.4,M.wood,C(0)-3,C(3)-2);block(3,1.1,1.4,M.wood,C(0)+3,C(3)-3.5);block(1,2.4,3,M.metal,C(0)+6,C(3));
-block(2.4,2.6,1.6,M.metal,C(4)-4,C(1)-4);block(2.4,2.6,1.6,M.metal,C(4),C(1)-4);block(2.4,2.6,1.6,M.metal,C(4)+4,C(1)-4);
-block(2.6,.8,1.4,M.green,C(1)-4,C(0)-3);block(1.2,1.8,3,M.wood,C(1)+5.5,C(0)-1);
-/* fuse box */
-const panel=box(1.6,1.8,.4,M.rust,C(4)+5,1.6,C(1)+1),panelLamp=box(.3,.3,.3,new THREE.MeshBasicMaterial({color:0xff2222}),C(4)+5,2.75,C(1)+1,world,false);panel.rotation.y=panelLamp.rotation.y=-Math.PI/2;
-/* park */
-block(7,.7,7,M.wall,0,0);box(6,.1,6,M.water,0,.72,0);block(1,3,1,M.white,0,0);
-function tree(x,z){block(.6,3,.6,M.wood,x,z);for(let k=0;k<5;k++){const b=box(2.6,.14,.14,M.wood,x+(rnd()-.5),2.4+k*.45,z+(rnd()-.5),world,false);b.rotation.set(rnd()-.5,rnd()*3,rnd()*.9-.45)}}
-for(const[x,z]of[[-8,-8],[8,-8],[-8,8],[8,8],[0,-9],[-9,1]])tree(x,z);
-for(const[x,z]of[[-6,6],[6,-6]]){block(3,.6,.8,M.wood,x,z);box(3,.6,.15,M.wood,x,.95,z-.35)}
-/* cars, crates, debris */
-const WHEEL=new THREE.CylinderGeometry(.42,.42,.34,16),vehicles=[];
-function car(x,z,rot,m){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot?Math.PI/2:0;world.add(g);
- box(2.05,.62,4.5,m,0,.72,0,g);box(1.78,.72,2.25,m,0,1.34,-.18,g);box(1.72,.55,1.95,M.glass,0,1.38,-.18,g);
- box(1.82,.12,1.9,M.dark,0,1.02,-.18,g);box(1.7,.1,.45,M.dark,0,1.72,-1.0,g);
- box(1.9,.16,.22,M.metal,0,.48,-2.22,g);box(1.9,.16,.22,M.metal,0,.48,2.22,g);
- for(const a of[-1,1]){box(.28,.2,.18,M.bulb,a*.72,.92,-2.28,g);box(.28,.2,.18,M.red,a*.72,.92,2.28,g);box(.08,.3,1.5,M.metal,a*1.03,1.08,0,g)}
- box(1.1,.22,.08,M.dark,0,.75,-2.29,g);
- const wheels=[];for(const a of[-1,1])for(const b of[-1.45,1.45]){const w=new THREE.Mesh(WHEEL,M.dark);w.rotation.z=Math.PI/2;w.position.set(a,.42,b);g.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.36,12),M.metal);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);g.add(hub);wheels.push(w,hub)}
- const col=solid(x,z,rot?4.5:2.05,rot?2.05:4.5,1.55);g.userData={collider:col,wheels,speed:0,driveable:true};vehicles.push(g);return g}
-const pcar=car(-19,22,false,M.white);box(.5,.2,.3,M.red,-.35,1.82,-.2,pcar);box(.5,.2,.3,M.blue,.35,1.82,-.2,pcar);
-const alarmCar=car(19.2,40,false,M.blue);
-const carM=[M.red,M.blue,M.rust,M.white,M.green];
-for(let n=0;n<28;n++){const l=LINES[1+rnd()*4|0],t=rnd()*150-75,v=rnd()<.5,s=rnd()<.5?-3:3;if(LINES.some(k=>Math.abs(t-k)<9))continue;const x=v?l+s:t,z=v?t:l+s;if(Math.hypot(x-16,z-70)<10||Math.hypot(x+16,z+80)<14)continue;car(x,z,!v,carM[rnd()*5|0])}
-for(let n=0;n<45;n++){const l=LINES[rnd()*6|0],t=rnd()*160-80,v=rnd()<.5,x=v?l+4.3:t,z=v?t:l+4.3;if(Math.hypot(x-16,z-70)<8||Math.hypot(x+16,z+78)<12)continue;
- if(rnd()<.5)block(1.1,1.1,1.1,M.wood,x,z);else{const b=box(.4+rnd(),.15+rnd()*.3,.4+rnd(),M.dark,x,.15,z,world,false);b.rotation.y=rnd()*3}}
-/* lamps */
-const lamps=[];
-const lampGeo=[[new THREE.CylinderGeometry(.1,.14,5.4,6),M.metal,2.7],[new THREE.BoxGeometry(.8,.25,.5),M.bulb,5.45]];
-for(let i=0;i<6;i++)for(let j=0;j<11;j++){const x=LINES[i]+(j%2?4.5:-4.5),z=-80+j*16+8*(i%2);if(Math.abs(z)>84||LINES.some(k=>Math.abs(z-k)<5.5))continue;lamps.push({x,z,dead:rnd()<.3,f:0});solid(x,z,.3,.3,5)}
-lampGeo.forEach(([g,m,y],k)=>{const list=lamps.filter(l=>!k||!l.dead),im=new THREE.InstancedMesh(g,m,list.length),o=new THREE.Object3D();list.forEach((l,n)=>{o.position.set(l.x,y,l.z);o.updateMatrix();im.setMatrixAt(n,o.matrix)});world.add(im)});
-
-/* merge static meshes by material so weak devices draw only a few batches */
-(function merge(){world.updateMatrixWorld(true);const keep=new Set([ground,gateLamp,panelLamp,police.door,power.door,house.door]);gate.traverse(o=>keep.add(o));
- const groups=new Map();world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||keep.has(o))return;const k=o.material.uuid+'|'+o.castShadow;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o)});
- for(const list of groups.values()){const out={position:[],normal:[],uv:[]};for(const o of list){const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrixWorld);for(const k in out){const a=g.attributes[k].array;for(let i=0;i<a.length;i++)out[k].push(a[i])}g.dispose();o.parent.remove(o)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out.position,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(out.normal,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(out.uv,2));
-  const m=new THREE.Mesh(g,list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=true;world.add(m)}})();
-
-/* ---------- navigation grid ---------- */
-const NS=88,CS=2,nav=new Uint8Array(NS*NS);
-const toCell=v=>clamp(Math.floor((v+88)/CS),0,NS-1),cellPos=i=>i*CS-88+CS/2;
-function buildNav(){nav.fill(0);for(const c of colliders){if(!c.on||c.h<=.8||c.x1-c.x0<.35)continue;const r=.45;
- for(let i=toCell(c.x0-r);i<=toCell(c.x1+r);i++)for(let j=toCell(c.z0-r);j<=toCell(c.z1+r);j++){const x=cellPos(i),z=cellPos(j);if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)nav[j*NS+i]=1}}}
-const prev=new Int32Array(NS*NS),queue=new Int32Array(NS*NS);
-/* returns next waypoint from a to b, or null */
-function path(ax,az,bx,bz){const s=toCell(az)*NS+toCell(ax),t=toCell(bz)*NS+toCell(bx);if(s===t)return{x:bx,z:bz,len:0};
- prev.fill(-1);prev[t]=t;queue[0]=t;let h=0,n=1;
- while(h<n){const c=queue[h++];if(c===s)break;const i=c%NS,j=c/NS|0;
-  for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=NS||b>=NS)continue;const k=b*NS+a;if(prev[k]>=0||(nav[k]&&k!==s))continue;prev[k]=c;queue[n++]=k}}
- if(prev[s]<0)return null;const k=prev[s];return{x:cellPos(k%NS),z:cellPos(k/NS|0),len:h}}
-
-/* ---------- characters ---------- */
-function humanoid(body,legs,head){const g=new THREE.Group();const limb=(w,h,m,x,y)=>{const p=new THREE.Group();p.position.set(x,y,0);const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(w*.48,Math.max(.1,h-w),6,10),m);mesh.position.y=-h/2;mesh.castShadow=true;p.add(mesh);g.add(p);return p};
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.38,6,10),body);torso.position.y=1.22;torso.castShadow=true;g.add(torso);
- const skull=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),head);skull.position.y=1.83;skull.castShadow=true;g.add(skull);
- const parts=[limb(.25,.85,legs,-.19,.85),limb(.25,.85,legs,.19,.85),limb(.2,.72,body,-.47,1.55),limb(.2,.72,body,.47,1.55)];g.userData.parts=parts;scene.add(g);return g}
-const mixers=[];
-function walk(g,t,amp){if(g.userData.actions){const name=amp>.8?'Run':amp>0?'Walk':'Idle';const next=g.userData.actions[name]||g.userData.actions.Idle||g.userData.actions.Walk;if(next&&g.userData.current!==next){if(g.userData.current)g.userData.current.fadeOut(.18);next.reset().fadeIn(.18).play();g.userData.current=next}return}const p=g.userData.parts;if(!p)return;const s=Math.sin(t)*amp;p[0].rotation.x=s;p[1].rotation.x=-s;p[2].rotation.x=-s*.8;p[3].rotation.x=s*.8}
-const hero=humanoid(M.jacket,M.pants,M.skin),friend=humanoid(M.blue,M.dark,M.skin);
-const pedestrians=[];
-for(let i=0;i<14;i++){const colors=[M.blue,M.green,M.rust,M.jacket,M.white];const npc=humanoid(colors[i%colors.length],M.pants,M.skin);npc.position.set(-68+(i*19)%136,0,-65+(i*31)%130);npc.rotation.y=rnd()*6.28;pedestrians.push({g:npc,x:npc.position.x,z:npc.position.z,dir:rnd()*6.28,t:2+rnd()*5,anim:rnd()*10})}
-function ghost(){const g=humanoid(M.shadow,M.shadow,M.shadow);g.scale.set(1,1.2,1);return g}
-const enemies=[0,1,2,3].map(()=>({g:ghost(),x:0,z:0,wp:null,t:0,state:'off',stun:0,speed:0,anim:0}));
-const racePoints=[{x:16,z:48},{x:-16,z:16},{x:-48,z:-16},{x:16,z:-48},{x:-16,z:-80}];
-racePoints.forEach((p,i)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.18,10,28),new THREE.MeshBasicMaterial({color:i===0?0x35e7ff:0xffc64b,transparent:true,opacity:.9}));ring.position.set(p.x,2.1,p.z);world.add(ring);p.ring=ring});
-function installRig(target,source,clips,tint){if(!THREE.SkeletonUtils||!THREE.SkeletonUtils.clone)return;const model=THREE.SkeletonUtils.clone(source);model.rotation.y=Math.PI;model.scale.setScalar(1.04);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.material=o.material.clone();if(o.material.color)o.material.color.multiply(new THREE.Color(tint))}});target.clear();target.add(model);target.userData.parts=null;const mixer=new THREE.AnimationMixer(model);mixers.push(mixer);const actions={};for(const clip of clips){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.Idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.Walk=mixer.clipAction(clip);else if(key.includes('run'))actions.Run=mixer.clipAction(clip)}target.userData.actions=actions;if(actions.Idle){actions.Idle.play();target.userData.current=actions.Idle}else if(actions.Walk){actions.Walk.play();target.userData.current=actions.Walk}}
-try{const loader=new THREE.GLTFLoader();loader.load('https://models.vinish.dev/animations/mannequin-man.glb',gltf=>{installRig(hero,gltf.scene,gltf.animations,0xc5a080);installRig(friend,gltf.scene,gltf.animations,0x507bc0);enemies.forEach((e,i)=>installRig(e.g,gltf.scene,gltf.animations,i%2?0x24202a:0x4a2830))},undefined,()=>console.warn('3D character model unavailable; smooth fallback remains active'))}catch(e){console.warn('GLB loader unavailable',e)}
-
-/* ---------- items ---------- */
-const items=[];
-function keyMesh(c){const g=new THREE.Group(),m=new THREE.MeshPhongMaterial({color:c,emissive:c,emissiveIntensity:.6});const r=new THREE.Mesh(new THREE.TorusGeometry(.22,.07,8,16),m);r.position.y=.25;g.add(r);box(.09,.5,.09,m,0,-.18,0,g);box(.22,.08,.09,m,.1,-.38,0,g);return g}
-function simple(w,h,d,c){const g=new THREE.Group();box(w,h,d,new THREE.MeshPhongMaterial({color:c,emissive:c,emissiveIntensity:.55}),0,0,0,g);return g}
-function halo(c){return new THREE.Mesh(new THREE.RingGeometry(.45,.6,20),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.5,side:THREE.DoubleSide}))}
-function item(id,name,x,z,mesh,c,y=1){mesh.position.set(x,y,z);const h=halo(c);h.rotation.x=-Math.PI/2;h.position.set(x,.16,z);world.add(mesh,h);items.push({id,name,x,z,y,mesh,h,taken:false})}
-item('redKey','المفتاح الأحمر (الشرطة)',-16.8,22,keyMesh(0xff3b30),0xff3b30);
-item('fuse','الفيوز',C(0)-3,C(3)-.4,simple(.22,.55,.22,0xff9800),0xff9800);
-item('houseKey','مفتاح بيت ١٣',C(0)+3,C(3)-1.8,keyMesh(0x66dd66),0x66dd66);
-item('blueKey','المفتاح الأزرق (المحطة)',0,-5,keyMesh(0x3d8bff),0x3d8bff);
-item('goldKey','مفتاح البوابة الذهبي',76,76,keyMesh(0xffd54a),0xffd54a);
-[[C(0)-4,C(3)+2],[-52,-48],[48,14],[C(1)+3,C(0)-3],[80,-76]].forEach(([x,z],i)=>item('doc'+i,'وثيقة سرية',x,z,simple(.45,.6,.05,0xe8e2c8),0xffffff));
-[[16,52],[-16,44],[4,8],[C(0),C(3)-4],[48,-16],[C(4)-5,C(1)+2],[-48,-30],[-16,-52],[48,48],[-76,-16]].forEach(([x,z],i)=>item('bat'+i,'بطارية',x,z,simple(.28,.5,.28,0x7cff6b),0x7cff6b,.7));
-
-/* ---------- audio ---------- */
-let drone=[];
-function audioInit(){}
-function tone(){}
-function hiss(){}
-const SFX={step:()=>hiss(.08,260,.35),pick:()=>[660,880,1320].forEach((f,i)=>tone(f,.18,'triangle',.2,null,i*.07)),door:()=>{tone(90,.9,'sawtooth',.14,180);hiss(.6,900,.15,8)},locked:()=>{tone(130,.1,'square',.12);tone(100,.14,'square',.12,null,.12)},jump:()=>hiss(.15,500,.25),hurt:()=>{tone(220,.4,'sawtooth',.35,60);hiss(.3,300,.5)},scream:()=>{tone(1400,1,'sawtooth',.22,300);tone(1470,1,'square',.14,340);hiss(.9,2200,.4,3)},whisper:()=>{for(let i=0;i<9;i++)hiss(.16,1800+Math.random()*2200,.12,9,i*.13)},alarm:()=>{for(let i=0;i<14;i++)tone(i%2?620:830,.25,'square',.09,null,i*.28)},crash:()=>{hiss(1.2,140,.9,.7);hiss(.5,3000,.25,1,.05);tone(70,.8,'sine',.5,30)},growl:()=>tone(75,.9,'sawtooth',.22,48),heart:()=>{tone(60,.13,'sine',.5);tone(52,.16,'sine',.4,null,.18)},power:()=>{tone(50,2,'sawtooth',.2,200);tone(800,.4,'square',.07,null,1.6)},click:()=>tone(1200,.04,'square',.08)};
-
-/* ---------- state ---------- */
-const P={x:16,y:0,z:70,vy:0,yaw:0,pitch:-.12,face:0,ground:true};
-let S=null,mode='menu',first=false,msgT=0,navT=0,driving=null;
-function say(t,sec=3.5){$('msg').textContent=t;$('msg').style.opacity=1;msgT=sec}
-function setDoor(s,open){s.col.on=!open;s.open=open}
-function reset(){
- S={time:stage>=3?240:stage===2?300:600,bat:100,light:true,sta:100,hp:3,inv:new Set(),docs:0,power:false,panel:false,gateOpen:false,friend:false,invul:0,tired:false,events:new Set(),scare:0,blackout:0,anim:0,stepT:0,heartT:0,hudT:0,checkpoint:0};
- Object.assign(P,{x:16,y:0,z:70,vy:0,yaw:0,pitch:-.12,face:0,ground:true});
- for(const it of items){it.taken=false;it.mesh.visible=it.h.visible=true}
- for(const s of[police,power,house]){setDoor(s,false);s.door.position.x=s.x}driving=null;vehicles.forEach(v=>{v.userData.speed=0;v.userData.collider.on=true});
- gateCol.on=true;gate.position.y=0;gateLamp.material.color.set(0xff2020);panelLamp.material.color.set(0xff2222);
- Object.assign(friend.position,{x:C(1),y:0,z:C(0)-1});friend.rotation.y=Math.PI;
- const spawns=[[-16,0],[48,-48],[-48,-80],[16,-16]];
- enemies.forEach((e,i)=>{e.x=spawns[i][0];e.z=spawns[i][1];e.wp=null;e.t=0;e.stun=0;e.state='off';e.g.visible=false;e.g.position.set(e.x,0,e.z)});
- first=false;$('scare').hidden=true;keys.clear();stick.x=stick.y=0;run=false;$('bRun').classList.remove('on');buildNav();say('دوّر على المفتاح الأحمر يم سيارة الشرطة. اتبع النقطة الصفراء.',6)}
-const has=k=>S.inv.has(k);
-function objective(){
- if(stage===0)return{t:driving?'تجوّل بالسيارة — E للخروج':'تجوّل بحرية أو اقترب من سيارة واضغط E للقيادة',x:driving?driving.position.x:24,z:driving?driving.position.z:18};
- if(stage===2){const it=items.find(q=>/^doc[0-2]$/.test(q.id)&&!q.taken);if(it)return{t:'اجمع الطرد التالي من المدينة',x:it.x,z:it.z};return{t:'ارجع لسيارة الفريق وسلّم الطرود',x:-19,z:22}}
- if(stage>=3){const pt=racePoints[Math.min(S.checkpoint,racePoints.length-1)];return{t:'سباق المدينة: نقطة '+Math.min(S.checkpoint+1,racePoints.length)+' من '+racePoints.length,x:pt.x,z:pt.z}}
- if(!has('redKey')&&!police.open)return{t:'خذ المفتاح الأحمر يم سيارة الشرطة',x:-16.8,z:22};
- if(!police.open)return{t:'افتح مركز الشرطة',x:police.x,z:police.z+1.5};
- if(!has('fuse')&&!S.panel)return{t:'خذ الفيوز من داخل مركز الشرطة',x:C(0)-3,z:C(3)-.4};
- if(!has('blueKey')&&!power.open)return{t:'دوّر على المفتاح الأزرق بالحديقة (ورا النافورة)',x:0,z:-5};
- if(!power.open)return{t:'افتح محطة الكهرباء',x:power.x,z:power.z+1.5};
- if(!S.power)return{t:'ركّب الفيوز وشغّل الكهرباء',x:C(4)+4,z:C(1)+1};
- if(!has('goldKey')&&!S.gateOpen)return{t:'خذ المفتاح الذهبي من أقصى الجنوب الشرقي',x:76,z:76};
- if(!S.gateOpen)return{t:'افتح البوابة الشمالية',x:GX,z:-85};
- return{t:'وصل للمخرج واعبر البوابة',x:GX,z:-93}}
-function interactable(){
- const near=(x,z,r=2.4)=>Math.hypot(P.x-x,P.z-z)<r;
- if(stage===0){if(driving)return{label:'اخرج من السيارة',do(){const v=driving;v.userData.collider.on=true;P.x=v.position.x+2.2;P.z=v.position.z;P.yaw=v.rotation.y;driving=null;hero.visible=true;say('نزلت من السيارة',1.5)}};const v=vehicles.find(q=>Math.hypot(P.x-q.position.x,P.z-q.position.z)<3.2);if(v)return{label:'اركب السيارة',do(){driving=v;v.userData.collider.on=false;P.x=v.position.x;P.z=v.position.z;P.yaw=v.rotation.y;hero.visible=false;say('قد السيارة — W للتقدم و A/D للتوجيه',2.5)}};}
- if(stage===2&&S.docs>=3&&near(-19,22,3.5))return{label:'سلّم الطرود لسيارة الفريق',do(){finish(true)}};
- for(const it of items)if(!it.taken&&near(it.x,it.z,1.9)&&Math.abs(P.y+1-it.y)<2)return{label:'خذ '+it.name,do(){take(it)}};
- const doors=[[police,'redKey','المفتاح الأحمر'],[power,'blueKey','المفتاح الأزرق'],[house,'houseKey','مفتاح البيت (دوّر بمركز الشرطة)']];
- for(const[s,k,n]of doors)if(!s.open&&near(s.x,s.z,2.6))return{label:'افتح الباب',do(){if(!has(k)){SFX.locked();say('الباب مقفول. تحتاج '+n);return}S.inv.delete(k);setDoor(s,true);SFX.door();buildNav();say('انفتح الباب')}};
- if(!S.power&&near(C(4)+5,C(1)+1,2.6))return{label:'صندوق الكهرباء',do(){if(!S.panel){if(!has('fuse')){SFX.locked();say('الصندوق ناقص فيوز');return}S.inv.delete('fuse');S.panel=true;SFX.click();say('ركّبت الفيوز. اضغط مرة ثانية لتشغيل الكهرباء');return}
-   S.power=true;S.blackout=0;panelLamp.material.color.set(0x33ff66);gateLamp.material.color.set(0xffaa00);SFX.power();say('رجعت الكهرباء! بس الصوت صحّى المطاردين…',5);wake(enemies[2]);for(const e of enemies)if(e.state!=='off')e.state='chase'}};
- if(!S.gateOpen&&near(GX,-87,4))return{label:'بوابة المدينة',do(){if(!S.power){SFX.locked();say('البوابة ما بيها كهرباء');return}if(!has('goldKey')){SFX.locked();say('تحتاج المفتاح الذهبي');return}S.inv.delete('goldKey');S.gateOpen=true;gateCol.on=false;gateLamp.material.color.set(0x33ff66);SFX.door();SFX.power();buildNav();say('البوابة انفتحت! اهرب!')}};
- if(house.open&&!S.friend&&near(friend.position.x,friend.position.z,2.6))return{label:'ساعد صديقك',do(){S.friend=true;SFX.pick();say('صديقك: «الحمد لله! أنا وياك، لا تعوفني.»',4)}};
- return null}
-function take(it){it.taken=true;it.mesh.visible=it.h.visible=false;SFX.pick();
- if(it.id.startsWith('bat')){S.bat=Math.min(100,S.bat+40);say('🔋 بطارية +40',2)}else if(it.id.startsWith('doc')){S.docs++;const t=['«التجربة فشلت. الظلام صار حي.»','«هي تخاف من الضوء.»','«اقطعوا الأخبار عن المدينة.»','«صديقك يعرف الحقيقة. بيت ١٣.»','«الشركة هي المسؤولة. هذا الدليل.»'][+it.id.slice(3)];say('📄 '+t,4)}else{S.inv.add(it.id);say('حصلت على '+it.name)}}
-function wake(e){if(e.state!=='off')return;const far=[[80,-80],[-80,80],[48,48],[-80,-48]].sort((a,b)=>Math.hypot(b[0]-P.x,b[1]-P.z)-Math.hypot(a[0]-P.x,a[1]-P.z))[0];e.x=far[0];e.z=far[1];e.state='roam';e.g.visible=true;e.g.position.set(e.x,0,e.z)}
-function finish(win,why){S.ended=true;unlock();$('touch').hidden=true;$('hud').hidden=true;
- if(win&&stage<4){mode='stageClear';$('clearTitle').textContent='المرحلة '+stage+' اكتملت!';$('clearText').textContent=stage===1?'أنجزت المهمة الأولى. المرحلة الجاية: توصيل الطرود.':stage===2?'وصلت الطرود بأمان. المرحلة الجاية: سباق الشوارع.':'فزت بالسباق. المرحلة الجاية: جولة قيادة بالسيارة عبر نقاط المدينة.';$('nextStage').textContent=stage===1?'ابدأ المرحلة ٢':stage===2?'ابدأ المرحلة ٣':'ابدأ المرحلة ٤';screen('stageClear');return}
- mode='end';let t,p;if(win&&stage>=3){t='🏁 بطل سباق المدينة!';p='اجتزت نقاط السباق الخمس ووصلت إلى خط النهاية.'}else if(win){const all=S.docs===5,fr=S.friend&&Math.hypot(friend.position.x-P.x,friend.position.z-P.z)<14;
-  [t,p]=fr&&all?['🏆 المهمة المثالية','أنقذت صديقك وجمعت الأدلة وكشفت الحقيقة.']:fr?['🤝 إنقاذ ناجح','أنقذت صديقك وأكملت المهمة.']:all?['📰 نهاية التحقيق','جمعت الأدلة وكشفت سر الشركة.']:['🚗 نهاية المهمة','وصلت إلى مخرج المدينة وأكملت المهمة.'];
-  const used=600-S.time,best=store.get('best');if(!best||used<best)store.set('best',Math.round(used));SFX.pick()}
- else{[t,p]=why==='time'?['⏱️ انتهى الوقت','انتهى وقت المهمة. جرّب من جديد.']:['انتهت المهمة','حاول مرة ثانية.'];SFX.locked()}
- $('endT').textContent=t;$('endP').textContent=p;const u=Math.round(600-S.time);$('endS').textContent=`الوقت: ${u/60|0}:${String(u%60).padStart(2,'0')} · الملفات: ${S.docs}/5`;$('end').hidden=false}
-
-/* ---------- physics ---------- */
-function move(o,dx,dz,r,y){const n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.2)||1;
- for(let s=0;s<n;s++){o.x+=dx/n;o.z+=dz/n;for(const c of colliders){if(!c.on||c.h<=y+.35)continue;const nx=clamp(o.x,c.x0,c.x1),nz=clamp(o.z,c.z0,c.z1),ex=o.x-nx,ez=o.z-nz,d=ex*ex+ez*ez;
-   if(d<r*r){if(d>1e-8){const k=r/Math.sqrt(d);o.x=nx+ex*k;o.z=nz+ez*k}else{const a=[o.x-c.x0,c.x1-o.x,o.z-c.z0,c.z1-o.z],i=a.indexOf(Math.min(...a));if(i===0)o.x=c.x0-r;else if(i===1)o.x=c.x1+r;else if(i===2)o.z=c.z0-r;else o.z=c.z1+r}}}}}
-function floorAt(x,z,y){let f=0;for(const c of colliders)if(c.on&&c.h<=y+.36&&c.h>f&&x>c.x0-.2&&x<c.x1+.2&&z>c.z0-.2&&z<c.z1+.2)f=c.h;return f}
-/* how far the camera can go before hitting something */
-function camDist(ox,oy,oz,dx,dy,dz,max){let best=max;for(const c of colliders){if(!c.on||c.h<1)continue;let t0=0,t1=best;
- for(const[o,d,a,b]of[[ox,dx,c.x0-.25,c.x1+.25],[oy,dy,0,c.h+.25],[oz,dz,c.z0-.25,c.z1+.25]]){if(Math.abs(d)<1e-6){if(o<a||o>b){t0=1e9;break}continue}let u=(a-o)/d,v=(b-o)/d;if(u>v){const s=u;u=v;v=s}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)break}
- if(t0<=t1&&t0<best&&t0>0)best=t0}return Math.max(.3,best-.15)}
-function sees(ax,az,bx,bz){const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz)||1;return camDist(ax,1.5,az,dx/d,0,dz/d,d)>d-.6}
-
-/* ---------- input ---------- */
-const keys=new Set(),stick={x:0,y:0};let run=false,jumpQ=false;
-function look(dx,dy,k=1){P.yaw-=dx*.0026*CFG.sens*k;P.pitch=clamp(P.pitch-dy*.0022*CFG.sens*k*(CFG.inv?-1:1),-1.1,.7)}
-addEventListener('keydown',e=>{if(mode!=='play'){if(mode==='pause'&&e.code==='Escape')resume();return}
- if(['Space','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.repeat)return;
- if(e.code==='Space')jumpQ=true;if(e.code==='KeyF')toggleLight();if(e.code==='KeyE')use();if(e.code==='KeyV')first=!first;if(e.code==='Escape'||e.code==='KeyP')pause()});
-addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
-const cv=$('c');let drag=null;
-cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}
- if(e.pointerType==='mouse'&&cv.requestPointerLock){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}});
-cv.addEventListener('pointermove',e=>{if(mode!=='play'||document.pointerLockElement===cv||!drag||e.pointerId!==drag.id)return;look(e.clientX-drag.x,e.clientY-drag.y,e.pointerType==='touch'?1.7:1);drag.x=e.clientX;drag.y=e.clientY});
-for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(drag&&drag.id===e.pointerId)drag=null});
-addEventListener('mousemove',e=>{if(mode==='play'&&document.pointerLockElement===cv)look(e.movementX,e.movementY)});
-let wasLocked=false;document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===cv;if(!l&&wasLocked&&mode==='play')pause();wasLocked=l});
-function unlock(){wasLocked=false;if(document.pointerLockElement)document.exitPointerLock()}
-const joy=$('joy');let joyId=null;
-function joyMove(e){const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/45,y=(e.clientY-r.top-r.height/2)/45;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;$('knob').style.transform=`translate(${x*38}px,${y*38}px)`}
-joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;try{joy.setPointerCapture(joyId)}catch(_){}joyMove(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
-for(const t of['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(t,()=>{joyId=null;stick.x=stick.y=0;$('knob').style.transform=''});
-const press=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='play')fn()});
-press('bJump',()=>jumpQ=true);press('bRun',()=>{run=!run;$('bRun').classList.toggle('on',run)});press('bUse',()=>use());press('bLight',()=>toggleLight());press('bView',()=>first=!first);press('bPause',()=>pause());
-addEventListener('contextmenu',e=>e.preventDefault());
-function toggleLight(){if(S.bat<=0){say('البطارية خالصة! دوّر على بطارية',2);return}S.light=!S.light;SFX.click()}
-function use(){const a=interactable();if(a)a.do()}
-
-/* ---------- update ---------- */
-function events(){const used=600-S.time,once=(k,c,f)=>{if(c&&!S.events.has(k)){S.events.add(k);f()}};
- // No horror events in the open-world direction
- once('alarm',false&&Math.hypot(P.x-19,P.z-40)<8,()=>{SFX.alarm();say('🚨 إنذار السيارة! المطاردين سمعته',3);for(const e of enemies.slice(0,2))e.state='chase'});
- once('crash',Math.hypot(P.x+16,P.z-24)<11&&has('redKey'),()=>{SFX.crash();S.shake=1;say('شي ثگيل وگع قريب منك!',3)});
- once('face',false&&police.open&&(has('fuse')),()=>{S.scare=.7;SFX.scream()});
- once('black',false&&used>240&&!S.power,()=>{S.blackout=18;SFX.crash();say('انطفت كل أضوية الشوارع…',4)});
- once('third',false&&used>300,()=>{wake(enemies[2]);SFX.growl();say('المطاردين دتكثر',3)});
- once('two',false&&S.time<120,()=>{wake(enemies[3]);SFX.alarm();say('⚠️ باقي دقيقتين!',4)});
- once('gatefear',false&&S.power&&P.z<-48,()=>{S.scare=.45;SFX.scream()})}
-function update(dt){
- if(stage===0){
-  let mx=stick.x,mz=stick.y;if(keys.has('KeyW')||keys.has('ArrowUp'))mz-=1;if(keys.has('KeyS')||keys.has('ArrowDown'))mz+=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))mx-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))mx+=1;const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len}
-  if(driving){const v=driving;let throttle=0;if(keys.has('KeyW')||keys.has('ArrowUp')||mz<-.15)throttle=1;if(keys.has('KeyS')||keys.has('ArrowDown')||mz>.15)throttle=-.7;v.userData.speed=clamp(v.userData.speed+throttle*dt*10,-8,18);v.userData.speed*=Math.pow(.985,dt*60);const steer=(keys.has('KeyA')||keys.has('ArrowLeft')||mx<-.15?1:0)-(keys.has('KeyD')||keys.has('ArrowRight')||mx>.15?1:0);v.rotation.y+=steer*dt*(v.userData.speed>=0?1:-1)*Math.min(1,Math.abs(v.userData.speed)/4)*1.8;v.position.x-=Math.sin(v.rotation.y)*v.userData.speed*dt;v.position.z-=Math.cos(v.rotation.y)*v.userData.speed*dt;for(const w of v.userData.wheels)w.rotation.x+=v.userData.speed*dt*1.8;const c=v.userData.collider;c.x0=v.position.x-(v.rotation.y%Math.PI?2.2:1);c.x1=v.position.x+(v.rotation.y%Math.PI?2.2:1);c.z0=v.position.z-(v.rotation.y%Math.PI?1:2.2);c.z1=v.position.z+(v.rotation.y%Math.PI?1:2.2);P.x=v.position.x;P.z=v.position.z;P.yaw=v.rotation.y;}
-  else{const sp=mx||mz?5.2:0,sn=Math.sin(P.yaw),cs=Math.cos(P.yaw),vx=(mx*cs+mz*sn)*sp,vz=(mz*cs-mx*sn)*sp;move(P,vx*dt,vz*dt,.42,P.y);if(len>.1)P.face=Math.atan2(-vx,-vz);hero.position.set(P.x,0,P.z);let df=P.face-hero.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));hero.rotation.y+=df*Math.min(1,dt*10);walk(hero,S.anim+=dt*5,len>.1?.55:0)}
-  for(const p of pedestrians){p.t-=dt;if(p.t<=0){p.t=2+rnd()*5;p.dir+=(rnd()-.5)*2.4}const nx=p.x-Math.sin(p.dir)*.55*dt,nz=p.z-Math.cos(p.dir)*.55*dt;if(Math.abs(nx)<84&&Math.abs(nz)<84){p.x=nx;p.z=nz;p.g.position.set(nx,0,nz);p.g.rotation.y=p.dir;p.anim+=dt*2;walk(p.g,p.anim,.35)}}
-  for(const mixer of mixers)mixer.update(dt);if((S.hudT-=dt)<=0){S.hudT=.15;hud(99)}return;
- }
- S.time-=dt;if(S.time<=0){S.time=0;return finish(false,'time')}
- events();
- /* player */
- let mx=stick.x,mz=stick.y;if(keys.has('KeyW')||keys.has('ArrowUp'))mz-=1;if(keys.has('KeyS')||keys.has('ArrowDown'))mz+=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))mx-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))mx+=1;
- const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len}const moving=len>.12;
- const running=moving&&!S.tired&&(run||keys.has('ShiftLeft')||keys.has('ShiftRight'));
- S.sta=clamp(S.sta+(running?-17:11)*dt,0,100);if(S.sta<=0)S.tired=true;if(S.sta>30)S.tired=false;
- const sp=running?7.6:4.2,sin=Math.sin(P.yaw),cos=Math.cos(P.yaw),vx=(mx*cos+mz*sin)*sp,vz=(mz*cos-mx*sin)*sp;
- move(P,vx*dt,vz*dt,.42,P.y);
- if(jumpQ&&P.ground){P.vy=7.2;P.ground=false;SFX.jump()}jumpQ=false;
- P.vy-=20*dt;P.y+=P.vy*dt;const fl=floorAt(P.x,P.z,P.y-P.vy*dt);if(P.y<=fl){if(P.vy<-6)SFX.step();P.y=fl;P.vy=0;P.ground=true}else P.ground=false;
- if(moving){S.anim+=dt*sp*2;if(P.ground&&(S.stepT-=dt*sp)<=0){S.stepT=1.9;SFX.step()}P.face=Math.atan2(-vx,-vz)}
- hero.position.set(P.x,P.y,P.z);for(const mixer of mixers)mixer.update(dt);if(stage>=3){const cp=racePoints[S.checkpoint];if(cp&&Math.hypot(P.x-cp.x,P.z-cp.z)<3.5){cp.ring.visible=false;S.checkpoint++;SFX.pick();if(S.checkpoint>=racePoints.length)return finish(true);say('نقطة سباق مكتملة! كمل للنقطة التالية.',1.5)}}let df=(first?P.yaw:P.face)-hero.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));hero.rotation.y+=df*Math.min(1,dt*12);walk(hero,S.anim,moving&&P.ground?(running?1:.6):0);
- /* battery */
- if(S.light){S.bat=Math.max(0,S.bat-dt*.55);if(!S.bat){S.light=false;say('🔦 خلصت البطارية!',3)}}
- /* doors and gate animation */
- for(const s of[police,power,house])if(s.open)s.door.position.x=Math.min(s.x+2.7,s.door.position.x+dt*3);
- if(S.gateOpen)gate.position.y=Math.min(6.5,gate.position.y+dt*2.2);
- /* survivor */
- if(S.friend){const f=friend.position,d=Math.hypot(P.x-f.x,P.z-f.z);if(d>2.6){if((navT-=dt)<=0||!S.fwp){navT=.25;S.fwp=path(f.x,f.z,P.x,P.z)}const w=S.fwp;if(w){const a=w.x-f.x,b=w.z-f.z,l=Math.hypot(a,b)||1,v=d>7?7:4.3;move(f,a/l*v*dt,b/l*v*dt,.3,0);friend.rotation.y=Math.atan2(-a,-b);if(l<.4)S.fwp=null;walk(friend,S.anim+=dt*3,.6)}}else walk(friend,0,0);}
- /* enemies */
- S.invul-=dt;let nearest=99;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
- for(const e of enemies){if(stage===0||e.state==='off')continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);nearest=Math.min(nearest,d);
-  const lit=S.light&&d<17&&(dx*fx+dz*fz)/(d||1)>.88&&sees(P.x,P.z,e.x,e.z);
-  if(lit){e.stun+=dt;if(e.stun>2.2){SFX.growl();e.stun=0;e.state='flee';e.flee=5;e.wp=null}}else e.stun=Math.max(0,e.stun-dt*.5);
-  if(e.state==='flee'){if((e.flee-=dt)<=0)e.state='roam'}
-  else if(e.state==='roam'&&(d<(running?22:11))&&sees(e.x,e.z,P.x,P.z)){e.state='chase';SFX.growl()}
-  else if(e.state==='chase'&&d>34)e.state='roam';
-  if((e.t-=dt)<=0||!e.wp){e.t=.35;
-   if(e.state==='chase')e.wp=path(e.x,e.z,P.x,P.z);
-   else{if(!e.goal||Math.hypot(e.goal[0]-e.x,e.goal[1]-e.z)<3||(e.state==='flee'&&!e.ran))e.goal=e.state==='flee'?[clamp(e.x+Math.sign(dx)*40,-80,80),LINES[rnd()*6|0]]:[LINES[rnd()*6|0],LINES[rnd()*6|0]];e.ran=e.state==='flee';e.wp=path(e.x,e.z,e.goal[0],e.goal[1]);if(!e.wp)e.goal=null}}
-  let v=e.state==='chase'?(S.power?4.9:4.5):e.state==='flee'?6:2.1;if(lit)v*=.3;
-  if(e.wp){const a=e.wp.x-e.x,b=e.wp.z-e.z,l=Math.hypot(a,b);if(l<.3)e.wp=null;else{const st=Math.min(l,v*dt);e.x+=a/l*st;e.z+=b/l*st;e.g.rotation.y=Math.atan2(-a,-b)}}
-  e.anim+=dt*v*2;e.g.position.set(e.x,.08+Math.sin(e.anim*.5)*.08,e.z);walk(e.g,e.anim,.7);
-  if(d<1.25&&P.y<1.3&&S.invul<=0&&e.state==='chase'&&sees(e.x,e.z,P.x,P.z)){S.hp--;S.invul=2.5;S.shake=1;S.scare=.35;SFX.hurt();SFX.scream();e.state='flee';e.flee=4;e.wp=null;e.ran=false;if(S.hp<=0)return finish(false,'dead');say('مسكتك! ابتعد ووجّه المصباح',2.5)}}
- if(nearest<14&&(S.heartT-=dt)<=0){SFX.heart();S.heartT=.35+nearest/16}
- /* exit */
- if(stage===1&&S.gateOpen&&P.z<-90&&Math.abs(P.x-GX)<4)return finish(true);
- if(S.scare>0){S.scare-=dt;$('scare').hidden=true}
- S.blackout=Math.max(0,S.blackout-dt);S.shake=Math.max(0,(S.shake||0)-dt*2);
- if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
- if((S.hudT-=dt)<=0){S.hudT=.12;hud(nearest)}}
-
-/* ---------- camera, lights, hud ---------- */
-function view(t){
- if(mode==='menu'){const a=t*.05;camera.position.set(Math.sin(a)*30+16,13,Math.cos(a)*30+20);camera.lookAt(16,3,10);hero.visible=false;flash.intensity=0}
- else{const cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp,rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw),ey=P.y+1.75,sh=(S.shake||0)*.15;
-  if(first){camera.position.set(P.x,ey,P.z)}else{const sx=P.x+rx*.55,sz=P.z+rz*.55,side=camDist(P.x,ey,P.z,rx,0,rz,.7)>.55?[sx,sz]:[P.x,P.z],d=camDist(side[0],ey+.15,side[1],-dx,-dy,-dz,4.2);camera.position.set(side[0]-dx*d,Math.max(.25,ey+.15-dy*d),side[1]-dz*d)}
-  camera.position.x+=(Math.random()-.5)*sh;camera.position.y+=(Math.random()-.5)*sh;
-  camera.rotation.set(P.pitch,P.yaw,0,'YXZ');hero.visible=!first;
-  flash.position.set(P.x+rx*.3,P.y+1.5,P.z+rz*.3);flash.target.position.set(P.x+dx*12,P.y+1.5+dy*12,P.z+dz*12);
-  flash.intensity=S.light?(S.bat<15&&Math.random()<.12?.3:2.3):0}
- const px=mode==='menu'?16:P.x,pz=mode==='menu'?20:P.z;
- moon.position.set(px+22,45,pz+14);moon.target.position.set(px,0,pz);
- const near=lamps.filter(l=>!l.dead).map(l=>[(l.x-px)**2+(l.z-pz)**2,l]).sort((a,b)=>a[0]-b[0]);
- pool.forEach((pl,i)=>{const l=near[i]&&near[i][1];if(!l||(CFG.qual===0&&i>2)){pl.intensity=0;return}pl.position.set(l.x,5.1,l.z);
-  const on=S&&mode!=='menu'?(S.blackout>0?0:(S.power?1.5:1.05)):1.1;pl.intensity=on*(Math.sin(t*23+l.x)*Math.sin(t*7+l.z)>.86?.15:1)});
- for(const it of items)if(!it.taken){it.mesh.rotation.y=t*1.6;it.mesh.position.y=it.y+Math.sin(t*2+it.x)*.12;it.h.scale.setScalar(1+Math.sin(t*3)*.15)}}
-const mm=$('map').getContext('2d');
-function hud(nearest){
- const s=Math.ceil(S.time);$('timer').textContent=stage===0?'FREE ROAM':String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('timer').style.color=s<120?'#ff5a4f':'#fff';
- $('bat').style.width=S.bat+'%';$('batN').textContent=Math.ceil(S.bat)+'%';$('sta').style.width=S.sta+'%';$('hp').textContent='❤'.repeat(S.hp)+'♡'.repeat(3-S.hp);$('docs').textContent=S.docs+'/5';
- const names={redKey:'🔴 مفتاح',blueKey:'🔵 مفتاح',goldKey:'🟡 مفتاح',houseKey:'🟢 مفتاح',fuse:'🟠 فيوز'};$('inv2').textContent=[...S.inv].map(k=>names[k]).join(' · ');
- const o=objective(),dist=Math.round(Math.hypot(o.x-P.x,o.z-P.z));
- const ang=Math.atan2(o.x-P.x,-(o.z-P.z))+P.yaw,arrow=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'][((Math.round(ang/(Math.PI/4))%8)+8)%8];
- $('tasks').innerHTML=`<b>المرحلة ${stage}/3</b> ${arrow} ${dist}م<br>${o.t}<br><span style="opacity:.75">${stage===1?(S.friend?'✅':'⬜')+' ساعد صديقك · الملفات '+S.docs+'/5':stage===2?'الطرود: '+S.docs+'/3':'نقاط السباق: '+S.checkpoint+'/'+racePoints.length}</span>`;
- const a=interactable();$('prompt').hidden=!a;if(a)$('prompt').textContent=(TOUCH?'[تفاعل] ':'[E] ')+a.label;
- $('fx').style.boxShadow=S.invul>1.5?'inset 0 0 160px #b00':nearest<10?`inset 0 0 ${200-nearest*8}px #400`:'inset 0 0 110px #000';
- /* minimap, rotated with the camera */
- const g=mm,R=120,k=2.2;g.clearRect(0,0,240,240);g.save();g.beginPath();g.arc(R,R,R,0,7);g.clip();g.translate(R,R);g.rotate(P.yaw);g.translate(-P.x*k,-P.z*k);
- g.fillStyle='#667';for(const b of buildings)g.fillRect((b.x-b.w/2)*k,(b.z-b.d/2)*k,b.w*k,b.d*k);
- g.fillStyle='#96805a';for(const t of[police,power,house])g.fillRect((t.x-7)*k,(t.z-12)*k,14*k,12*k);
- g.fillStyle='#4a8';g.fillRect((GX-4)*k,-89*k,8*k,3*k);
- for(const e of enemies)if(e.state!=='off'&&Math.hypot(e.x-P.x,e.z-P.z)<30){g.fillStyle='#f33';g.beginPath();g.arc(e.x*k,e.z*k,5,0,7);g.fill()}
- let tx=o.x,tz=o.z;const dd=Math.hypot(tx-P.x,tz-P.z),max=48;if(dd>max){tx=P.x+(tx-P.x)*max/dd;tz=P.z+(tz-P.z)*max/dd}
- g.fillStyle='#ffd54a';g.beginPath();g.arc(tx*k,tz*k,8,0,7);g.fill();g.restore();
- g.fillStyle='#fff';g.beginPath();g.moveTo(R,R-10);g.lineTo(R+7,R+8);g.lineTo(R-7,R+8);g.fill()}
-
-/* ---------- settings and screens ---------- */
-let autoScale=1;
-function resize(){const pr=Math.min(devicePixelRatio||1,[.8,1.15,1.6][CFG.qual])*autoScale;renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?78:66;camera.updateProjectionMatrix()}
-function apply(){const sh=CFG.qual>0;renderer.shadowMap.enabled=sh;moon.castShadow=sh;flash.castShadow=CFG.qual>1;
- scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)});
- hemi.intensity=.75*CFG.bright;moon.intensity=.55*CFG.bright;autoScale=1;resize();store.set('cfg',CFG)}
-addEventListener('resize',resize);
-for(const id of['qual','sens','vol','bright','inv']){const el=$(id);if(id==='inv')el.checked=CFG.inv;else el.value=CFG[id];el.addEventListener('input',()=>{CFG[id]=id==='inv'?el.checked:+el.value;apply()})}
-const SCREENS=['menu','settings','help','pause','stageClear','end'];
-function screen(id){for(const s of SCREENS)$(s).hidden=s!==id}
-let backTo='menu';
-function playUI(){screen(null);$('hud').hidden=false;$('touch').hidden=!TOUCH;mode='play'}
-function startStage(n){stage=n;/* audio startup removed: game runs without audio */reset();racePoints.forEach(p=>p.ring.visible=stage>=3);if(stage>1){S.power=true;S.panel=true;S.friend=false;friend.visible=false;enemies.forEach(e=>{e.state='off';e.g.visible=false});items.forEach(it=>{const keep=stage===2?(/^doc[0-2]$/.test(it.id)||it.id.startsWith('bat')):false;it.taken=!keep;it.mesh.visible=keep;it.h.visible=keep;if(stage===2&&/^doc[0-2]$/.test(it.id))it.name='طرد توصيل'});P.x=-19;P.z=27;P.yaw=0;P.pitch=-.12;if(stage>=3){racePoints.forEach(p=>p.ring.visible=true);S.light=false}else racePoints.forEach(p=>p.ring.visible=false)}playUI();resize();if(stage===3)say('المرحلة ٣: اعبر الحلقات بالترتيب قبل انتهاء الوقت!',5);else if(stage===2)say('المرحلة ٢: اجمع ٣ طرود ثم ارجع لسيارة الفريق.',5);else if(stage===4)say('المرحلة ٤: اركب سيارة واعبر نقاط المدينة بالترتيب!',5);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}else if(innerHeight>innerWidth)say('الأفضل تقلب الهاتف بالعرض.',5)}
-function start(){startStage(1)}
-function startFreeRoam(){stage=0;/* audio startup removed: game runs without audio */reset();S.time=999999;S.light=false;S.power=true;S.friend=false;items.forEach(it=>{it.taken=true;it.mesh.visible=it.h.visible=false});enemies.forEach(e=>{e.state='off';e.g.visible=false});driving=null;hero.visible=true;playUI();resize();say('أهلاً بك في GTA IRAQ CITY — المدينة مفتوحة للتجول والقيادة.',4);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}}
-function pause(){if(mode!=='play')return;mode='pause';unlock();keys.clear();screen('pause');}
-function resume(){playUI()}
-function toMenu(){driving=null;mode='menu';unlock();screen('menu');$('hud').hidden=$('touch').hidden=true;showBest()}
-function showBest(){const b=store.get('best');$('best').textContent=b?`أفضل وقت: ${b/60|0}:${String(b%60).padStart(2,'0')}`:''}
-$('start').onclick=$('pRestart').onclick=$('eRestart').onclick=start;$('freeRoam').onclick=startFreeRoam;$('nextStage').onclick=()=>startStage(Math.min(4,stage+1));$('clearMenu').onclick=toMenu;
-$('setBtn').onclick=()=>{backTo='menu';screen('settings')};$('pSet').onclick=()=>{backTo='pause';screen('settings')};$('setBack').onclick=()=>screen(backTo);
-$('helpBtn').onclick=()=>screen('help');$('helpBack').onclick=()=>screen('menu');
-$('resume').onclick=resume;$('pMenu').onclick=$('eMenu').onclick=toMenu;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-
-/* ---------- GTA IRAQ CITY day/night cycle ---------- */
-let worldClock=0;
-const skyDay=new THREE.Color(0x8fb9d8),skyNight=new THREE.Color(0x101a32);
-const fogDay=new THREE.Color(0x9bbbd0),fogNight=new THREE.Color(0x182238);
-function updateDayNight(dt){
- worldClock=(worldClock+dt/240)%1;
- const sun=Math.max(0,Math.sin(worldClock*Math.PI*2-Math.PI/2));
- const night=1-Math.max(0,Math.min(1,(sun+.12)/.42));
- const sky=skyDay.clone().lerp(skyNight,night);
- const fogColor=fogDay.clone().lerp(fogNight,night);
- scene.background.copy(sky);scene.fog.color.copy(fogColor);
- hemi.intensity=(.95-night*.48)*CFG.bright;
- moon.intensity=(.28+Math.max(0,sun)*.92)*CFG.bright;
- moon.color.set(night>.65?0x9eb8ff:0xffe2b2);
-}
-let last=performance.now(),acc=0,frames=0;
-function loop(now){requestAnimationFrame(loop);const real=(now-last)/1000,dt=Math.min(.05,real);last=now;updateDayNight(dt);
- if(mode==='play')update(dt);
- if(mode==='pause'||mode==='end'){renderer.render(scene,camera);return}
- view(now/1000);renderer.render(scene,camera);
- /* lower resolution automatically on slow devices */
- acc+=real;frames++;if(acc>3){const fps=frames/acc;if(mode==='play'&&fps<27&&autoScale>.55){autoScale-=.15;resize()}acc=0;frames=0}}
-reset();apply();showBest();$('msg').textContent='';requestAnimationFrame(loop);
-</script>
-<script>
-/* Startup diagnostics and touch-safe menu fallback */
-(function(){
- const showError=function(message){
-  let box=document.getElementById('startupError');
-  if(!box){box=document.createElement('div');box.id='startupError';box.style.cssText='position:fixed;z-index:99999;left:10px;right:10px;bottom:12px;padding:14px;background:#250d0d;color:#fff;border:2px solid #f66;border-radius:12px;font:14px/1.5 system-ui;direction:rtl;max-height:35vh;overflow:auto';document.body.appendChild(box)}
-  box.textContent='صار خطأ بمنع تشغيل اللعبة: '+String(message);
- };
- window.addEventListener('error',function(e){showError(e.message||'JavaScript error')});
- window.addEventListener('unhandledrejection',function(e){showError(e.reason||'Promise error')});
- function bind(id,fn){const el=document.getElementById(id);if(!el)return;el.addEventListener('click',function(e){try{if(typeof window[fn]!=='function')throw new Error('لم تكتمل تهيئة اللعبة؛ حدّث الصفحة وأرسل صورة رسالة الخطأ.');window[fn]()}catch(err){showError((err&&err.message?err.message+'\\n':'')+(err&&err.stack||err))}})}
- bind('freeRoam','startFreeRoam');
- bind('start','start');
-})();
-</script>
-</body>
-</html>
+</body></html>
