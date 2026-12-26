@@ -258,7 +258,7 @@ let S=null,mode='menu',first=false,msgT=0,navT=0,driving=null;
 function say(t,sec=3.5){$('msg').textContent=t;$('msg').style.opacity=1;msgT=sec}
 function setDoor(s,open){s.col.on=!open;s.open=open}
 function reset(){
- S={time:stage===3?180:stage===2?300:600,bat:100,light:true,sta:100,hp:3,inv:new Set(),docs:0,power:false,panel:false,gateOpen:false,friend:false,invul:0,tired:false,events:new Set(),scare:0,blackout:0,anim:0,stepT:0,heartT:0,hudT:0,checkpoint:0};
+ S={time:stage>=3?240:stage===2?300:600,bat:100,light:true,sta:100,hp:3,inv:new Set(),docs:0,power:false,panel:false,gateOpen:false,friend:false,invul:0,tired:false,events:new Set(),scare:0,blackout:0,anim:0,stepT:0,heartT:0,hudT:0,checkpoint:0};
  Object.assign(P,{x:16,y:0,z:70,vy:0,yaw:0,pitch:-.12,face:0,ground:true});
  for(const it of items){it.taken=false;it.mesh.visible=it.h.visible=true}
  for(const s of[police,power,house]){setDoor(s,false);s.door.position.x=s.x}driving=null;vehicles.forEach(v=>{v.userData.speed=0;v.userData.collider.on=true});
@@ -271,7 +271,7 @@ const has=k=>S.inv.has(k);
 function objective(){
  if(stage===0)return{t:driving?'تجوّل بالسيارة — E للخروج':'تجوّل بحرية أو اقترب من سيارة واضغط E للقيادة',x:driving?driving.position.x:24,z:driving?driving.position.z:18};
  if(stage===2){const it=items.find(q=>/^doc[0-2]$/.test(q.id)&&!q.taken);if(it)return{t:'اجمع الطرد التالي من المدينة',x:it.x,z:it.z};return{t:'ارجع لسيارة الفريق وسلّم الطرود',x:-19,z:22}}
- if(stage===3){const pt=racePoints[Math.min(S.checkpoint,racePoints.length-1)];return{t:'سباق المدينة: نقطة '+Math.min(S.checkpoint+1,racePoints.length)+' من '+racePoints.length,x:pt.x,z:pt.z}}
+ if(stage>=3){const pt=racePoints[Math.min(S.checkpoint,racePoints.length-1)];return{t:'سباق المدينة: نقطة '+Math.min(S.checkpoint+1,racePoints.length)+' من '+racePoints.length,x:pt.x,z:pt.z}}
  if(!has('redKey')&&!police.open)return{t:'خذ المفتاح الأحمر يم سيارة الشرطة',x:-16.8,z:22};
  if(!police.open)return{t:'افتح مركز الشرطة',x:police.x,z:police.z+1.5};
  if(!has('fuse')&&!S.panel)return{t:'خذ الفيوز من داخل مركز الشرطة',x:C(0)-3,z:C(3)-.4};
@@ -297,8 +297,8 @@ function take(it){it.taken=true;it.mesh.visible=it.h.visible=false;SFX.pick();
  if(it.id.startsWith('bat')){S.bat=Math.min(100,S.bat+40);say('🔋 بطارية +40',2)}else if(it.id.startsWith('doc')){S.docs++;const t=['«التجربة فشلت. الظلام صار حي.»','«هي تخاف من الضوء.»','«اقطعوا الأخبار عن المدينة.»','«صديقك يعرف الحقيقة. بيت ١٣.»','«الشركة هي المسؤولة. هذا الدليل.»'][+it.id.slice(3)];say('📄 '+t,4)}else{S.inv.add(it.id);say('حصلت على '+it.name)}}
 function wake(e){if(e.state!=='off')return;const far=[[80,-80],[-80,80],[48,48],[-80,-48]].sort((a,b)=>Math.hypot(b[0]-P.x,b[1]-P.z)-Math.hypot(a[0]-P.x,a[1]-P.z))[0];e.x=far[0];e.z=far[1];e.state='roam';e.g.visible=true;e.g.position.set(e.x,0,e.z)}
 function finish(win,why){S.ended=true;unlock();$('touch').hidden=true;$('hud').hidden=true;
- if(win&&stage<3){mode='stageClear';$('clearTitle').textContent='المرحلة '+stage+' اكتملت!';$('clearText').textContent=stage===1?'نجحت بفتح طريق الخروج. المرحلة الجاية: توصيل طرود مهمة عبر المدينة.':'وصلت الطرود بأمان. المرحلة الجاية: سباق شوارع عبر نقاط التفتيش.';$('nextStage').textContent=stage===1?'ابدأ المرحلة ٢':'ابدأ المرحلة ٣';screen('stageClear');return}
- mode='end';let t,p;if(win&&stage===3){t='🏁 بطل سباق المدينة!';p='اجتزت نقاط السباق الخمس ووصلت إلى خط النهاية.'}else if(win){const all=S.docs===5,fr=S.friend&&Math.hypot(friend.position.x-P.x,friend.position.z-P.z)<14;
+ if(win&&stage<4){mode='stageClear';$('clearTitle').textContent='المرحلة '+stage+' اكتملت!';$('clearText').textContent=stage===1?'أنجزت المهمة الأولى. المرحلة الجاية: توصيل الطرود.':stage===2?'وصلت الطرود بأمان. المرحلة الجاية: سباق الشوارع.':'فزت بالسباق. المرحلة الجاية: جولة قيادة بالسيارة عبر نقاط المدينة.';$('nextStage').textContent=stage===1?'ابدأ المرحلة ٢':stage===2?'ابدأ المرحلة ٣':'ابدأ المرحلة ٤';screen('stageClear');return}
+ mode='end';let t,p;if(win&&stage>=3){t='🏁 بطل سباق المدينة!';p='اجتزت نقاط السباق الخمس ووصلت إلى خط النهاية.'}else if(win){const all=S.docs===5,fr=S.friend&&Math.hypot(friend.position.x-P.x,friend.position.z-P.z)<14;
   [t,p]=fr&&all?['🏆 المهمة المثالية','أنقذت صديقك وجمعت الأدلة وكشفت الحقيقة.']:fr?['🤝 إنقاذ ناجح','أنقذت صديقك وأكملت المهمة.']:all?['📰 نهاية التحقيق','جمعت الأدلة وكشفت سر الشركة.']:['🚗 نهاية المهمة','وصلت إلى مخرج المدينة وأكملت المهمة.'];
   const used=600-S.time,best=store.get('best');if(!best||used<best)store.set('best',Math.round(used));SFX.pick()}
  else{[t,p]=why==='time'?['⏱️ انتهى الوقت','انتهى وقت المهمة. جرّب من جديد.']:['انتهت المهمة','حاول مرة ثانية.'];SFX.locked()}
@@ -370,7 +370,7 @@ function update(dt){
  if(jumpQ&&P.ground){P.vy=7.2;P.ground=false;SFX.jump()}jumpQ=false;
  P.vy-=20*dt;P.y+=P.vy*dt;const fl=floorAt(P.x,P.z,P.y-P.vy*dt);if(P.y<=fl){if(P.vy<-6)SFX.step();P.y=fl;P.vy=0;P.ground=true}else P.ground=false;
  if(moving){S.anim+=dt*sp*2;if(P.ground&&(S.stepT-=dt*sp)<=0){S.stepT=1.9;SFX.step()}P.face=Math.atan2(-vx,-vz)}
- hero.position.set(P.x,P.y,P.z);for(const mixer of mixers)mixer.update(dt);if(stage===3){const cp=racePoints[S.checkpoint];if(cp&&Math.hypot(P.x-cp.x,P.z-cp.z)<3.5){cp.ring.visible=false;S.checkpoint++;SFX.pick();if(S.checkpoint>=racePoints.length)return finish(true);say('نقطة سباق مكتملة! كمل للنقطة التالية.',1.5)}}let df=(first?P.yaw:P.face)-hero.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));hero.rotation.y+=df*Math.min(1,dt*12);walk(hero,S.anim,moving&&P.ground?(running?1:.6):0);
+ hero.position.set(P.x,P.y,P.z);for(const mixer of mixers)mixer.update(dt);if(stage>=3){const cp=racePoints[S.checkpoint];if(cp&&Math.hypot(P.x-cp.x,P.z-cp.z)<3.5){cp.ring.visible=false;S.checkpoint++;SFX.pick();if(S.checkpoint>=racePoints.length)return finish(true);say('نقطة سباق مكتملة! كمل للنقطة التالية.',1.5)}}let df=(first?P.yaw:P.face)-hero.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));hero.rotation.y+=df*Math.min(1,dt*12);walk(hero,S.anim,moving&&P.ground?(running?1:.6):0);
  /* battery */
  if(S.light){S.bat=Math.max(0,S.bat-dt*.55);if(!S.bat){S.light=false;say('🔦 خلصت البطارية!',3)}}
  /* doors and gate animation */
@@ -448,14 +448,14 @@ const SCREENS=['menu','settings','help','pause','stageClear','end'];
 function screen(id){for(const s of SCREENS)$(s).hidden=s!==id}
 let backTo='menu';
 function playUI(){screen(null);$('hud').hidden=false;$('touch').hidden=!TOUCH;mode='play'}
-function startStage(n){stage=n;audioInit();reset();racePoints.forEach(p=>p.ring.visible=stage===3);if(stage>1){S.power=true;S.panel=true;S.friend=false;friend.visible=false;enemies.forEach(e=>{e.state='off';e.g.visible=false});items.forEach(it=>{const keep=stage===2?(/^doc[0-2]$/.test(it.id)||it.id.startsWith('bat')):false;it.taken=!keep;it.mesh.visible=keep;it.h.visible=keep;if(stage===2&&/^doc[0-2]$/.test(it.id))it.name='طرد توصيل'});P.x=-19;P.z=27;P.yaw=0;P.pitch=-.12;if(stage===3){racePoints.forEach(p=>p.ring.visible=true);S.light=false}else racePoints.forEach(p=>p.ring.visible=false)}playUI();resize();if(stage===3)say('المرحلة ٣: اعبر الحلقات بالترتيب قبل انتهاء الوقت!',5);else if(stage===2)say('المرحلة ٢: اجمع ٣ طرود ثم ارجع لسيارة الفريق.',5);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}else if(innerHeight>innerWidth)say('الأفضل تقلب الهاتف بالعرض.',5)}
+function startStage(n){stage=n;audioInit();reset();racePoints.forEach(p=>p.ring.visible=stage>=3);if(stage>1){S.power=true;S.panel=true;S.friend=false;friend.visible=false;enemies.forEach(e=>{e.state='off';e.g.visible=false});items.forEach(it=>{const keep=stage===2?(/^doc[0-2]$/.test(it.id)||it.id.startsWith('bat')):false;it.taken=!keep;it.mesh.visible=keep;it.h.visible=keep;if(stage===2&&/^doc[0-2]$/.test(it.id))it.name='طرد توصيل'});P.x=-19;P.z=27;P.yaw=0;P.pitch=-.12;if(stage>=3){racePoints.forEach(p=>p.ring.visible=true);S.light=false}else racePoints.forEach(p=>p.ring.visible=false)}playUI();resize();if(stage===3)say('المرحلة ٣: اعبر الحلقات بالترتيب قبل انتهاء الوقت!',5);else if(stage===2)say('المرحلة ٢: اجمع ٣ طرود ثم ارجع لسيارة الفريق.',5);else if(stage===4)say('المرحلة ٤: اركب سيارة واعبر نقاط المدينة بالترتيب!',5);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}else if(innerHeight>innerWidth)say('الأفضل تقلب الهاتف بالعرض.',5)}
 function start(){startStage(1)}
 function startFreeRoam(){stage=0;audioInit();reset();S.time=999999;S.light=false;S.power=true;S.friend=false;items.forEach(it=>{it.taken=true;it.mesh.visible=it.h.visible=false});enemies.forEach(e=>{e.state='off';e.g.visible=false});driving=null;hero.visible=true;playUI();resize();say('أهلاً بك في Rida City — المدينة مفتوحة للتجول والقيادة.',4);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}}
 function pause(){if(mode!=='play')return;mode='pause';unlock();keys.clear();screen('pause');if(AC)AC.suspend()}
 function resume(){if(AC)AC.resume();playUI()}
 function toMenu(){driving=null;mode='menu';unlock();if(AC)AC.suspend();screen('menu');$('hud').hidden=$('touch').hidden=true;showBest()}
 function showBest(){const b=store.get('best');$('best').textContent=b?`أفضل وقت: ${b/60|0}:${String(b%60).padStart(2,'0')}`:''}
-$('start').onclick=$('pRestart').onclick=$('eRestart').onclick=start;$('freeRoam').onclick=startFreeRoam;$('nextStage').onclick=()=>startStage(Math.min(3,stage+1));$('clearMenu').onclick=toMenu;
+$('start').onclick=$('pRestart').onclick=$('eRestart').onclick=start;$('freeRoam').onclick=startFreeRoam;$('nextStage').onclick=()=>startStage(Math.min(4,stage+1));$('clearMenu').onclick=toMenu;
 $('setBtn').onclick=()=>{backTo='menu';screen('settings')};$('pSet').onclick=()=>{backTo='pause';screen('settings')};$('setBack').onclick=()=>screen(backTo);
 $('helpBtn').onclick=()=>screen('help');$('helpBack').onclick=()=>screen('menu');
 $('resume').onclick=resume;$('pMenu').onclick=$('eMenu').onclick=toMenu;
