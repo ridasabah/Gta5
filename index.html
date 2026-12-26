@@ -88,6 +88,6 @@ drawMap(focus)}
 function drawMap(p){const c=$('map').getContext('2d');c.clearRect(0,0,180,180);c.fillStyle='#15212a';c.fillRect(0,0,180,180);c.strokeStyle='#7c8991';c.lineWidth=7;for(let i=0;i<11;i++){let n=90+i*72/4;c.beginPath();c.moveTo(n,0);c.lineTo(n,180);c.moveTo(0,n);c.lineTo(180,n);c.stroke()}c.fillStyle='#ffe05b';c.beginPath();c.arc(90+Math.max(-75,Math.min(75,(p.x/600)*180)),90+Math.max(-75,Math.min(75,(p.z/600)*180)),5,0,7);c.fill()}
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if($('hud').style.display==='block')update(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
-$('fill').style.width='100%';$('loadtext').textContent='تم تجهيز المدينة — النماذج ثلاثية الأبعاد تُحمّل بالخلفية';setTimeout(()=>$('loading').style.display='none',900);$('menu').style.display='flex';
+$('fill').style.width='100%';$('loadtext').textContent='تم تجهيز المدينة';$('loading').style.display='none';$('menu').style.display='none';begin(false);
 </script>
 </body></html>
