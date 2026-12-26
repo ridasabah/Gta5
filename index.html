@@ -28,7 +28,7 @@ h2{font-size:24px;margin-bottom:8px}p{line-height:1.7;color:#c9ced8;font-size:14
 </style>
 <div class="screen" id="menu"><div class="box">
  <h1>URBAN<br>CITY</h1>
- <p>مدينة مفتوحة وخطرة. اجمع الأدلة، شغّل الكهرباء، وساعد صديقك حتى توصل لمخرج المدينة.</p>
+ <p>حملة من ٣ مراحل داخل مدينة مفتوحة: إنقاذ، توصيل، وسباق شوارع.</p>
  <button class="btn p" id="start">Start — ابدأ</button>
  <button class="btn" id="setBtn">Settings — الإعدادات</button>
  <button class="btn" id="helpBtn">طريقة اللعب</button>
@@ -44,13 +44,14 @@ h2{font-size:24px;margin-bottom:8px}p{line-height:1.7;color:#c9ced8;font-size:14
 <div class="screen" id="help" hidden><div class="box"><h2>طريقة اللعب</h2>
  <p><b>الحاسبة:</b> WASD للمشي، Shift للركض، Space للقفز، الماوس للكاميرا (اضغط على الشاشة، أو اسحب)، F للمصباح، E للتفاعل، V لتغيير المنظور، Esc للإيقاف.</p>
  <p><b>الهاتف:</b> العصا يسار للمشي، اسحب يمين للنظر، والأزرار للقفز والركض والمصباح والتفاعل. الأفضل تقلب الهاتف بالعرض.</p>
- <p>اتبع العلامة على الخريطة. استخدم الكشاف حتى تبعد المطاردين، وراقب طاقتك وبطاريتك. اجمع ٥ ملفات وساعد صديقك حتى تكمل المهمة.</p>
+ <p>المرحلة ١: اجمع المفاتيح وشغّل الكهرباء وساعد صديقك. المرحلة ٢: اجمع ٣ طرود وسلّمها. المرحلة ٣: اعبر ٥ نقاط سباق قبل انتهاء الوقت.</p><p style="opacity:.65;font-size:11px">نموذج الشخصية: Mannequin Man by vinish.dev · CC BY 4.0</p>
  <button class="btn p" id="helpBack">رجوع</button></div></div>
 <div class="screen" id="pause" hidden><div class="box"><h2>متوقفة</h2>
  <button class="btn p" id="resume">متابعة</button><button class="btn" id="pRestart">Restart — إعادة</button>
  <button class="btn" id="pSet">Settings — الإعدادات</button><button class="btn" id="pMenu">القائمة الرئيسية</button></div></div>
+<div class="screen" id="stageClear" hidden><div class="box"><h2 id="clearTitle">اكتملت المهمة</h2><p id="clearText"></p><button class="btn p" id="nextStage">المرحلة التالية</button><button class="btn" id="clearMenu">القائمة الرئيسية</button></div></div>
 <div class="screen" id="end" hidden><div class="box"><h2 id="endT"></h2><p id="endP"></p><p id="endS"></p>
- <button class="btn p" id="eRestart">Restart — العب من جديد</button><button class="btn" id="eMenu">القائمة الرئيسية</button></div></div>
+ <button class="btn p" id="eRestart">العب من جديد</button><button class="btn" id="eMenu">القائمة الرئيسية</button></div></div>
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -87,6 +88,8 @@ body.touch #map{left:50%;transform:translateX(-50%);width:92px;height:92px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -128,7 +131,7 @@ function block(w,h,d,m,x,z){box(w,h,d,m,x,h/2,z);return solid(x,z,w,d,h)}
 
 /* ---------- city ---------- */
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat(0xffffff,{map:asphalt,shininess:22}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;world.add(ground);
-const C=i=>(i-2)*32,LINES=[-80,-48,-16,16,48,80],buildings=[];
+const C=i=>(i-2)*32,LINES=[-80,-48,-16,16,48,80],buildings=[];let stage=1;
 function building(x,z,w,d,h){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,fw=[d,d,w,w,w,w];
  for(let f=0;f<6;f++)for(let v=0;v<4;v++){const i=f*4+v;if(f===2||f===3)uv.setXY(i,.01,.01);else uv.setXY(i,uv.getX(i)*Math.round(fw[f]/8+.4),uv.getY(i)*Math.round(h/11+.4))}
  const o=new THREE.Mesh(g,facades[rnd()*4|0]);o.position.set(x,h/2,z);o.castShadow=o.receiveShadow=true;world.add(o);solid(x,z,w,d,h);
@@ -206,13 +209,19 @@ function path(ax,az,bx,bz){const s=toCell(az)*NS+toCell(ax),t=toCell(bz)*NS+toCe
  if(prev[s]<0)return null;const k=prev[s];return{x:cellPos(k%NS),z:cellPos(k/NS|0),len:h}}
 
 /* ---------- characters ---------- */
-function humanoid(body,legs,head){const g=new THREE.Group();const limb=(w,h,m,x,y)=>{const p=new THREE.Group();p.position.set(x,y,0);box(w,h,w,m,0,-h/2,0,p);g.add(p);return p};
- box(.7,.75,.38,body,0,1.22,0,g);box(.42,.42,.42,head,0,1.83,0,g);const parts=[limb(.26,.85,legs,-.19,.85),limb(.26,.85,legs,.19,.85),limb(.2,.72,body,-.47,1.55),limb(.2,.72,body,.47,1.55)];g.userData.parts=parts;scene.add(g);return g}
-function walk(g,t,amp){const p=g.userData.parts,s=Math.sin(t)*amp;p[0].rotation.x=s;p[1].rotation.x=-s;p[2].rotation.x=-s*.8;p[3].rotation.x=s*.8}
-const hero=humanoid(M.jacket,M.pants,M.skin);box(.46,.16,.46,M.dark,0,2.07,0,hero);box(.5,.55,.22,M.green,0,1.25,.3,hero);
-const friend=humanoid(M.blue,M.dark,M.skin);box(.48,.2,.48,M.wood,0,2.07,0,friend);
-function ghost(){const g=humanoid(M.shadow,M.shadow,M.shadow);for(const x of[-.1,.1])box(.09,.05,.04,M.eye,x,1.87,-.23,g,false);g.scale.set(1,1.2,1);return g}
+function humanoid(body,legs,head){const g=new THREE.Group();const limb=(w,h,m,x,y)=>{const p=new THREE.Group();p.position.set(x,y,0);const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(w*.48,Math.max(.1,h-w),6,10),m);mesh.position.y=-h/2;mesh.castShadow=true;p.add(mesh);g.add(p);return p};
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.38,6,10),body);torso.position.y=1.22;torso.castShadow=true;g.add(torso);
+ const skull=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),head);skull.position.y=1.83;skull.castShadow=true;g.add(skull);
+ const parts=[limb(.25,.85,legs,-.19,.85),limb(.25,.85,legs,.19,.85),limb(.2,.72,body,-.47,1.55),limb(.2,.72,body,.47,1.55)];g.userData.parts=parts;scene.add(g);return g}
+const mixers=[];
+function walk(g,t,amp){if(g.userData.actions){const name=amp>.8?'Run':amp>0?'Walk':'Idle';const next=g.userData.actions[name]||g.userData.actions.Idle||g.userData.actions.Walk;if(next&&g.userData.current!==next){if(g.userData.current)g.userData.current.fadeOut(.18);next.reset().fadeIn(.18).play();g.userData.current=next}return}const p=g.userData.parts;if(!p)return;const s=Math.sin(t)*amp;p[0].rotation.x=s;p[1].rotation.x=-s;p[2].rotation.x=-s*.8;p[3].rotation.x=s*.8}
+const hero=humanoid(M.jacket,M.pants,M.skin),friend=humanoid(M.blue,M.dark,M.skin);
+function ghost(){const g=humanoid(M.shadow,M.shadow,M.shadow);g.scale.set(1,1.2,1);return g}
 const enemies=[0,1,2,3].map(()=>({g:ghost(),x:0,z:0,wp:null,t:0,state:'off',stun:0,speed:0,anim:0}));
+const racePoints=[{x:16,z:48},{x:-16,z:16},{x:-48,z:-16},{x:16,z:-48},{x:-16,z:-80}];
+racePoints.forEach((p,i)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.18,10,28),new THREE.MeshBasicMaterial({color:i===0?0x35e7ff:0xffc64b,transparent:true,opacity:.9}));ring.position.set(p.x,2.1,p.z);world.add(ring);p.ring=ring});
+function installRig(target,source,clips,tint){if(!THREE.SkeletonUtils||!THREE.SkeletonUtils.clone)return;const model=THREE.SkeletonUtils.clone(source);model.rotation.y=Math.PI;model.scale.setScalar(1.04);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.material=o.material.clone();if(o.material.color)o.material.color.multiply(new THREE.Color(tint))}});target.clear();target.add(model);target.userData.parts=null;const mixer=new THREE.AnimationMixer(model);mixers.push(mixer);const actions={};for(const clip of clips){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.Idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.Walk=mixer.clipAction(clip);else if(key.includes('run'))actions.Run=mixer.clipAction(clip)}target.userData.actions=actions;if(actions.Idle){actions.Idle.play();target.userData.current=actions.Idle}else if(actions.Walk){actions.Walk.play();target.userData.current=actions.Walk}}
+try{const loader=new THREE.GLTFLoader();loader.load('https://models.vinish.dev/animations/mannequin-man.glb',gltf=>{installRig(hero,gltf.scene,gltf.animations,0xc5a080);installRig(friend,gltf.scene,gltf.animations,0x507bc0);enemies.forEach((e,i)=>installRig(e.g,gltf.scene,gltf.animations,i%2?0x24202a:0x4a2830))},undefined,()=>console.warn('3D character model unavailable; smooth fallback remains active'))}
 
 /* ---------- items ---------- */
 const items=[];
@@ -244,7 +253,7 @@ let S=null,mode='menu',first=false,msgT=0,navT=0;
 function say(t,sec=3.5){$('msg').textContent=t;$('msg').style.opacity=1;msgT=sec}
 function setDoor(s,open){s.col.on=!open;s.open=open}
 function reset(){
- S={time:600,bat:100,light:true,sta:100,hp:3,inv:new Set(),docs:0,power:false,panel:false,gateOpen:false,friend:false,invul:0,tired:false,events:new Set(),scare:0,blackout:0,anim:0,stepT:0,heartT:0,hudT:0};
+ S={time:stage===3?180:stage===2?300:600,bat:100,light:true,sta:100,hp:3,inv:new Set(),docs:0,power:false,panel:false,gateOpen:false,friend:false,invul:0,tired:false,events:new Set(),scare:0,blackout:0,anim:0,stepT:0,heartT:0,hudT:0,checkpoint:0};
  Object.assign(P,{x:16,y:0,z:70,vy:0,yaw:0,pitch:-.12,face:0,ground:true});
  for(const it of items){it.taken=false;it.mesh.visible=it.h.visible=true}
  for(const s of[police,power,house]){setDoor(s,false);s.door.position.x=s.x}
@@ -255,6 +264,8 @@ function reset(){
  first=false;$('scare').hidden=true;keys.clear();stick.x=stick.y=0;run=false;$('bRun').classList.remove('on');buildNav();say('دوّر على المفتاح الأحمر يم سيارة الشرطة. اتبع النقطة الصفراء.',6)}
 const has=k=>S.inv.has(k);
 function objective(){
+ if(stage===2){if(S.docs<3){const it=items.find(q=>q.id==='doc'+S.docs&&!q.taken);return{t:'اجمع الطرد رقم '+(S.docs+1)+' من المدينة',x:it?it.x:-19,z:it?it.z:22}}return{t:'ارجع لسيارة الفريق وسلّم الطرود',x:-19,z:22}}
+ if(stage===3){const pt=racePoints[Math.min(S.checkpoint,racePoints.length-1)];return{t:'سباق المدينة: نقطة '+Math.min(S.checkpoint+1,racePoints.length)+' من '+racePoints.length,x:pt.x,z:pt.z}}
  if(!has('redKey')&&!police.open)return{t:'خذ المفتاح الأحمر يم سيارة الشرطة',x:-16.8,z:22};
  if(!police.open)return{t:'افتح مركز الشرطة',x:police.x,z:police.z+1.5};
  if(!has('fuse')&&!S.panel)return{t:'خذ الفيوز من داخل مركز الشرطة',x:C(0)-3,z:C(3)-.4};
@@ -266,6 +277,7 @@ function objective(){
  return{t:'وصل للمخرج واعبر البوابة',x:GX,z:-93}}
 function interactable(){
  const near=(x,z,r=2.4)=>Math.hypot(P.x-x,P.z-z)<r;
+ if(stage===2&&S.docs>=3&&near(-19,22,3.5))return{label:'سلّم الطرود لسيارة الفريق',do(){finish(true)}};
  for(const it of items)if(!it.taken&&near(it.x,it.z,1.9)&&Math.abs(P.y+1-it.y)<2)return{label:'خذ '+it.name,do(){take(it)}};
  const doors=[[police,'redKey','المفتاح الأحمر'],[power,'blueKey','المفتاح الأزرق'],[house,'houseKey','مفتاح البيت (دوّر بمركز الشرطة)']];
  for(const[s,k,n]of doors)if(!s.open&&near(s.x,s.z,2.6))return{label:'افتح الباب',do(){if(!has(k)){SFX.locked();say('الباب مقفول. تحتاج '+n);return}S.inv.delete(k);setDoor(s,true);SFX.door();buildNav();say('انفتح الباب')}};
@@ -277,8 +289,9 @@ function interactable(){
 function take(it){it.taken=true;it.mesh.visible=it.h.visible=false;SFX.pick();
  if(it.id.startsWith('bat')){S.bat=Math.min(100,S.bat+40);say('🔋 بطارية +40',2)}else if(it.id.startsWith('doc')){S.docs++;const t=['«التجربة فشلت. الظلام صار حي.»','«هي تخاف من الضوء.»','«اقطعوا الأخبار عن المدينة.»','«صديقك يعرف الحقيقة. بيت ١٣.»','«الشركة هي المسؤولة. هذا الدليل.»'][+it.id.slice(3)];say('📄 '+t,4)}else{S.inv.add(it.id);say('حصلت على '+it.name)}}
 function wake(e){if(e.state!=='off')return;const far=[[80,-80],[-80,80],[48,48],[-80,-48]].sort((a,b)=>Math.hypot(b[0]-P.x,b[1]-P.z)-Math.hypot(a[0]-P.x,a[1]-P.z))[0];e.x=far[0];e.z=far[1];e.state='roam';e.g.visible=true;e.g.position.set(e.x,0,e.z)}
-function finish(win,why){mode='end';S.ended=true;unlock();$('touch').hidden=true;$('hud').hidden=true;
- let t,p;if(win){const all=S.docs===5,fr=S.friend&&Math.hypot(friend.position.x-P.x,friend.position.z-P.z)<14;
+function finish(win,why){S.ended=true;unlock();$('touch').hidden=true;$('hud').hidden=true;
+ if(win&&stage<3){mode='stageClear';$('clearTitle').textContent='المرحلة '+stage+' اكتملت!';$('clearText').textContent=stage===1?'نجحت بفتح طريق الخروج. المرحلة الجاية: توصيل طرود مهمة عبر المدينة.':'وصلت الطرود بأمان. المرحلة الجاية: سباق شوارع عبر نقاط التفتيش.';$('nextStage').textContent=stage===1?'ابدأ المرحلة ٢':'ابدأ المرحلة ٣';screen('stageClear');return}
+ mode='end';let t,p;if(win){const all=S.docs===5,fr=S.friend&&Math.hypot(friend.position.x-P.x,friend.position.z-P.z)<14;
   [t,p]=fr&&all?['🏆 النهاية المثالية','هربت ويا صديقك ومعكم كل الأدلة. انفضحت الشركة وانعزلت المدينة، وأنت البطل.']:fr?['🤝 نهاية البطل','أنقذت صديقك. بس بدون كل الملفات، محد صدّقكم تماماً.']:all?['📰 نهاية الحقيقة','نشرت الأدلة وانفضحت الشركة… بس صديقك بقى هناك.']:['🚪 نهاية الهروب','نجيت وحدك. خلف البوابة، المدينة بعدها تهمس باسمك.'];
   const used=600-S.time,best=store.get('best');if(!best||used<best)store.set('best',Math.round(used));SFX.pick()}
  else{[t,p]=why==='time'?['⏱️ خلص الوقت','طلع الضباب الأسود وبلع المدينة كلها.']:['💀 أخذتك المطاردين','الكشاف والمسافة يساعدوك. حاول مرة ثانية.'];SFX.scream()}
@@ -343,7 +356,7 @@ function update(dt){
  if(jumpQ&&P.ground){P.vy=7.2;P.ground=false;SFX.jump()}jumpQ=false;
  P.vy-=20*dt;P.y+=P.vy*dt;const fl=floorAt(P.x,P.z,P.y-P.vy*dt);if(P.y<=fl){if(P.vy<-6)SFX.step();P.y=fl;P.vy=0;P.ground=true}else P.ground=false;
  if(moving){S.anim+=dt*sp*2;if(P.ground&&(S.stepT-=dt*sp)<=0){S.stepT=1.9;SFX.step()}P.face=Math.atan2(-vx,-vz)}
- hero.position.set(P.x,P.y,P.z);let df=(first?P.yaw:P.face)-hero.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));hero.rotation.y+=df*Math.min(1,dt*12);walk(hero,S.anim,moving&&P.ground?(running?1:.6):0);
+ hero.position.set(P.x,P.y,P.z);for(const mixer of mixers)mixer.update(dt);if(stage===3){const cp=racePoints[S.checkpoint];if(cp&&Math.hypot(P.x-cp.x,P.z-cp.z)<3.5){cp.ring.visible=false;S.checkpoint++;SFX.pick();if(S.checkpoint>=racePoints.length)return finish(true);say('نقطة سباق مكتملة! كمل للنقطة التالية.',1.5)}}let df=(first?P.yaw:P.face)-hero.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));hero.rotation.y+=df*Math.min(1,dt*12);walk(hero,S.anim,moving&&P.ground?(running?1:.6):0);
  /* battery */
  if(S.light){S.bat=Math.max(0,S.bat-dt*.55);if(!S.bat){S.light=false;say('🔦 خلصت البطارية!',3)}}
  /* doors and gate animation */
@@ -368,7 +381,7 @@ function update(dt){
   if(d<1.25&&P.y<1.3&&S.invul<=0&&e.state==='chase'&&sees(e.x,e.z,P.x,P.z)){S.hp--;S.invul=2.5;S.shake=1;S.scare=.35;SFX.hurt();SFX.scream();e.state='flee';e.flee=4;e.wp=null;e.ran=false;if(S.hp<=0)return finish(false,'dead');say('مسكتك! ابتعد ووجّه المصباح',2.5)}}
  if(nearest<14&&(S.heartT-=dt)<=0){SFX.heart();S.heartT=.35+nearest/16}
  /* exit */
- if(S.gateOpen&&P.z<-90&&Math.abs(P.x-GX)<4)return finish(true);
+ if(stage===1&&S.gateOpen&&P.z<-90&&Math.abs(P.x-GX)<4)return finish(true);
  if(S.scare>0){S.scare-=dt;$('scare').hidden=S.scare<=0}
  S.blackout=Math.max(0,S.blackout-dt);S.shake=Math.max(0,(S.shake||0)-dt*2);
  if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
@@ -396,7 +409,7 @@ function hud(nearest){
  const names={redKey:'🔴 مفتاح',blueKey:'🔵 مفتاح',goldKey:'🟡 مفتاح',houseKey:'🟢 مفتاح',fuse:'🟠 فيوز'};$('inv2').textContent=[...S.inv].map(k=>names[k]).join(' · ');
  const o=objective(),dist=Math.round(Math.hypot(o.x-P.x,o.z-P.z));
  const ang=Math.atan2(o.x-P.x,-(o.z-P.z))+P.yaw,arrow=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'][((Math.round(ang/(Math.PI/4))%8)+8)%8];
- $('tasks').innerHTML=`<b>المهمة</b> ${arrow} ${dist}م<br>${o.t}<br><span style="opacity:.75">${S.friend?'✅':'⬜'} أنقذ صديقك (بيت ١٣)<br>${S.docs===5?'✅':'⬜'} اجمع الملفات ${S.docs}/5</span>`;
+ $('tasks').innerHTML=`<b>المرحلة ${stage}/3</b> ${arrow} ${dist}م<br>${o.t}<br><span style="opacity:.75">${stage===1?(S.friend?'✅':'⬜')+' ساعد صديقك · الملفات '+S.docs+'/5':stage===2?'الطرود: '+S.docs+'/3':'نقاط السباق: '+S.checkpoint+'/'+racePoints.length}</span>`;
  const a=interactable();$('prompt').hidden=!a;if(a)$('prompt').textContent=(TOUCH?'[تفاعل] ':'[E] ')+a.label;
  $('fx').style.boxShadow=S.invul>1.5?'inset 0 0 160px #b00':nearest<10?`inset 0 0 ${200-nearest*8}px #400`:'inset 0 0 110px #000';
  /* minimap, rotated with the camera */
@@ -417,16 +430,17 @@ function apply(){const sh=CFG.qual>0;renderer.shadowMap.enabled=sh;moon.castShad
  hemi.intensity=.75*CFG.bright;moon.intensity=.55*CFG.bright;if(master)master.gain.value=CFG.vol;autoScale=1;resize();store.set('cfg',CFG)}
 addEventListener('resize',resize);
 for(const id of['qual','sens','vol','bright','inv']){const el=$(id);if(id==='inv')el.checked=CFG.inv;else el.value=CFG[id];el.addEventListener('input',()=>{CFG[id]=id==='inv'?el.checked:+el.value;apply()})}
-const SCREENS=['menu','settings','help','pause','end'];
+const SCREENS=['menu','settings','help','pause','stageClear','end'];
 function screen(id){for(const s of SCREENS)$(s).hidden=s!==id}
 let backTo='menu';
 function playUI(){screen(null);$('hud').hidden=false;$('touch').hidden=!TOUCH;mode='play'}
-function start(){audioInit();reset();playUI();resize();if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}else if(innerHeight>innerWidth)say('الأفضل تقلب الهاتف بالعرض. دوّر المفتاح الأحمر يم سيارة الشرطة.',6)}
+function startStage(n){stage=n;audioInit();reset();if(stage>1){S.power=true;S.panel=true;S.friend=false;friend.visible=false;enemies.forEach(e=>{e.state='off';e.g.visible=false});items.forEach(it=>{const keep=stage===2?(/^doc[0-2]$/.test(it.id)||it.id.startsWith('bat')):false;it.taken=!keep;it.mesh.visible=keep;it.h.visible=keep;if(stage===2&&/^doc[0-2]$/.test(it.id))it.name='طرد توصيل'});P.x=-19;P.z=27;P.yaw=0;P.pitch=-.12;if(stage===3){racePoints.forEach(p=>p.ring.visible=true);S.light=false}else racePoints.forEach(p=>p.ring.visible=false)}playUI();resize();if(stage===3)say('المرحلة ٣: اعبر الحلقات بالترتيب قبل انتهاء الوقت!',5);else if(stage===2)say('المرحلة ٢: اجمع ٣ طرود ثم ارجع لسيارة الفريق.',5);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}else if(innerHeight>innerWidth)say('الأفضل تقلب الهاتف بالعرض.',5)}
+function start(){startStage(1)}
 function pause(){if(mode!=='play')return;mode='pause';unlock();keys.clear();screen('pause');if(AC)AC.suspend()}
 function resume(){if(AC)AC.resume();playUI()}
 function toMenu(){mode='menu';unlock();if(AC)AC.suspend();screen('menu');$('hud').hidden=$('touch').hidden=true;showBest()}
 function showBest(){const b=store.get('best');$('best').textContent=b?`أفضل وقت: ${b/60|0}:${String(b%60).padStart(2,'0')}`:''}
-$('start').onclick=$('pRestart').onclick=$('eRestart').onclick=start;
+$('start').onclick=$('pRestart').onclick=$('eRestart').onclick=start;$('nextStage').onclick=()=>startStage(Math.min(3,stage+1));$('clearMenu').onclick=toMenu;
 $('setBtn').onclick=()=>{backTo='menu';screen('settings')};$('pSet').onclick=()=>{backTo='pause';screen('settings')};$('setBack').onclick=()=>screen(backTo);
 $('helpBtn').onclick=()=>screen('help');$('helpBack').onclick=()=>screen('menu');
 $('resume').onclick=resume;$('pMenu').onclick=$('eMenu').onclick=toMenu;
