@@ -26,11 +26,19 @@ h2{margin:0 0 8px;font-size:28px}button{font:inherit;color:white;border:1px soli
 <div id="hud"><div id="stats" class="panelhud">💵 <b id="money">500</b> دينار تجريبي<br>🚗 <span id="vehicleState">مشياً</span><br>🌤️ <span id="clock">نهار</span></div><div id="mission" class="panelhud">الهدف: استكشف المدينة بحرية</div><canvas id="map" width="180" height="180"></canvas><div id="toast"></div><div id="topbuttons"><button id="exitCar">ترجّل</button><button id="pause">القائمة</button></div><div id="controls"><div class="stick" id="joy"></div><div class="actions"><button id="run">ركض</button><button id="jump">قفز</button><button id="interact">تفاعل</button><button id="brake">فرامل</button></div></div></div>
 <div id="err"></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id), err=$('err');
-function report(e){err.style.display='block';err.textContent='GAME ERROR: '+(e?.stack||e?.message||e);$('loadtext').textContent='تعذّر تشغيل اللعبة — أرسل صورة الخطأ.'}
+function report(e){err.style.display='block';err.textContent='GAME ERROR: '+(e?.stack||e?.message||e);$('loadtext').textContent='تعذّر تحميل محرك اللعبة. أرسل صورة الخطأ.';$('loadtext').style.color='#ff9b91'}
 window.addEventListener('error',e=>report(e.error||e.message));window.addEventListener('unhandledrejection',e=>report(e.reason));
+(async()=>{
+try{
+let THREE,GLTFLoader;
+try{
+THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+({GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'));
+}catch(primary){
+THREE=await import('https://esm.sh/three@0.160.0');
+({GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js?external=three'));
+}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c5e5);scene.fog=new THREE.Fog(0x91c5e5,180,650);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
@@ -89,5 +97,7 @@ function drawMap(p){const c=$('map').getContext('2d');c.clearRect(0,0,180,180);c
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if($('hud').style.display==='block')update(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 $('fill').style.width='100%';$('loadtext').textContent='تم تجهيز المدينة';$('loading').style.display='none';$('menu').style.display='none';begin(false);
+}catch(e){report(e)}
+})();
 </script>
 </body></html>
