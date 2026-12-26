@@ -265,7 +265,7 @@ function reset(){
  gateCol.on=true;gate.position.y=0;gateLamp.material.color.set(0xff2020);panelLamp.material.color.set(0xff2222);
  Object.assign(friend.position,{x:C(1),y:0,z:C(0)-1});friend.rotation.y=Math.PI;
  const spawns=[[-16,0],[48,-48],[-48,-80],[16,-16]];
- enemies.forEach((e,i)=>{e.x=spawns[i][0];e.z=spawns[i][1];e.wp=null;e.t=0;e.stun=0;e.state=i<2?'roam':'off';e.g.visible=i<2;e.g.position.set(e.x,0,e.z)});
+ enemies.forEach((e,i)=>{e.x=spawns[i][0];e.z=spawns[i][1];e.wp=null;e.t=0;e.stun=0;e.state='off';e.g.visible=false;e.g.position.set(e.x,0,e.z)});
  first=false;$('scare').hidden=true;keys.clear();stick.x=stick.y=0;run=false;$('bRun').classList.remove('on');buildNav();say('دوّر على المفتاح الأحمر يم سيارة الشرطة. اتبع النقطة الصفراء.',6)}
 const has=k=>S.inv.has(k);
 function objective(){
@@ -299,9 +299,9 @@ function wake(e){if(e.state!=='off')return;const far=[[80,-80],[-80,80],[48,48],
 function finish(win,why){S.ended=true;unlock();$('touch').hidden=true;$('hud').hidden=true;
  if(win&&stage<3){mode='stageClear';$('clearTitle').textContent='المرحلة '+stage+' اكتملت!';$('clearText').textContent=stage===1?'نجحت بفتح طريق الخروج. المرحلة الجاية: توصيل طرود مهمة عبر المدينة.':'وصلت الطرود بأمان. المرحلة الجاية: سباق شوارع عبر نقاط التفتيش.';$('nextStage').textContent=stage===1?'ابدأ المرحلة ٢':'ابدأ المرحلة ٣';screen('stageClear');return}
  mode='end';let t,p;if(win&&stage===3){t='🏁 بطل سباق المدينة!';p='اجتزت نقاط السباق الخمس ووصلت إلى خط النهاية.'}else if(win){const all=S.docs===5,fr=S.friend&&Math.hypot(friend.position.x-P.x,friend.position.z-P.z)<14;
-  [t,p]=fr&&all?['🏆 النهاية المثالية','هربت ويا صديقك ومعكم كل الأدلة. انفضحت الشركة وانعزلت المدينة، وأنت البطل.']:fr?['🤝 نهاية البطل','أنقذت صديقك. بس بدون كل الملفات، محد صدّقكم تماماً.']:all?['📰 نهاية الحقيقة','نشرت الأدلة وانفضحت الشركة… بس صديقك بقى هناك.']:['🚪 نهاية الهروب','نجيت وحدك. خلف البوابة، المدينة بعدها تهمس باسمك.'];
+  [t,p]=fr&&all?['🏆 المهمة المثالية','أنقذت صديقك وجمعت الأدلة وكشفت الحقيقة.']:fr?['🤝 إنقاذ ناجح','أنقذت صديقك وأكملت المهمة.']:all?['📰 نهاية التحقيق','جمعت الأدلة وكشفت سر الشركة.']:['🚗 نهاية المهمة','وصلت إلى مخرج المدينة وأكملت المهمة.'];
   const used=600-S.time,best=store.get('best');if(!best||used<best)store.set('best',Math.round(used));SFX.pick()}
- else{[t,p]=why==='time'?['⏱️ خلص الوقت','طلع الضباب الأسود وبلع المدينة كلها.']:['💀 أخذتك المطاردين','الكشاف والمسافة يساعدوك. حاول مرة ثانية.'];SFX.scream()}
+ else{[t,p]=why==='time'?['⏱️ انتهى الوقت','انتهى وقت المهمة. جرّب من جديد.']:['انتهت المهمة','حاول مرة ثانية.'];SFX.locked()}
  $('endT').textContent=t;$('endP').textContent=p;const u=Math.round(600-S.time);$('endS').textContent=`الوقت: ${u/60|0}:${String(u%60).padStart(2,'0')} · الملفات: ${S.docs}/5`;$('end').hidden=false}
 
 /* ---------- physics ---------- */
