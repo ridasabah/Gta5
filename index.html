@@ -264,7 +264,7 @@ function reset(){
  first=false;$('scare').hidden=true;keys.clear();stick.x=stick.y=0;run=false;$('bRun').classList.remove('on');buildNav();say('دوّر على المفتاح الأحمر يم سيارة الشرطة. اتبع النقطة الصفراء.',6)}
 const has=k=>S.inv.has(k);
 function objective(){
- if(stage===2){if(S.docs<3){const it=items.find(q=>q.id==='doc'+S.docs&&!q.taken);return{t:'اجمع الطرد رقم '+(S.docs+1)+' من المدينة',x:it?it.x:-19,z:it?it.z:22}}return{t:'ارجع لسيارة الفريق وسلّم الطرود',x:-19,z:22}}
+ if(stage===2){const it=items.find(q=>/^doc[0-2]$/.test(q.id)&&!q.taken);if(it)return{t:'اجمع الطرد التالي من المدينة',x:it.x,z:it.z};return{t:'ارجع لسيارة الفريق وسلّم الطرود',x:-19,z:22}}
  if(stage===3){const pt=racePoints[Math.min(S.checkpoint,racePoints.length-1)];return{t:'سباق المدينة: نقطة '+Math.min(S.checkpoint+1,racePoints.length)+' من '+racePoints.length,x:pt.x,z:pt.z}}
  if(!has('redKey')&&!police.open)return{t:'خذ المفتاح الأحمر يم سيارة الشرطة',x:-16.8,z:22};
  if(!police.open)return{t:'افتح مركز الشرطة',x:police.x,z:police.z+1.5};
