@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>RIDA CITY — OPEN WORLD</title>
+<title>GTA IRAQ CITY — OPEN WORLD</title>
 <meta name="claude:search" content="لعبة مدينة ثلاثية الأبعاد للمتصفح: استكشف الشوارع، اجمع الأدلة، شغّل الكهرباء، ونجّ صديقك. 3D urban survival game.">
 <style>
 :root{--acc:#e8473f;--tx:#eee;--pn:#0d1016e6}
@@ -27,8 +27,8 @@ h2{font-size:24px;margin-bottom:8px}p{line-height:1.7;color:#c9ced8;font-size:14
 .opt select,.opt input{background:#222833;border:0;border-radius:6px;padding:4px;max-width:55%}
 </style>
 <div class="screen" id="menu"><div class="box">
- <h1>RIDA<br>CITY</h1>
- <p>عالم مفتوح ثلاثي الأبعاد — تجوّل بالمدينة، اسوق السيارات، واكتشف المهام.</p>
+ <h1>GTA IRAQ<br>CITY</h1>
+ <p>عالم مفتوح ثلاثي الأبعاد مستوحى من أجواء GTA — تجوّل، قد السيارات، واكتشف المدينة.</p>
  <button class="btn p" id="freeRoam">دخول العالم المفتوح</button>
  <button class="btn" id="start">ابدأ طور المهام</button>
  <button class="btn" id="setBtn">Settings — الإعدادات</button>
@@ -450,7 +450,7 @@ let backTo='menu';
 function playUI(){screen(null);$('hud').hidden=false;$('touch').hidden=!TOUCH;mode='play'}
 function startStage(n){stage=n;audioInit();reset();racePoints.forEach(p=>p.ring.visible=stage>=3);if(stage>1){S.power=true;S.panel=true;S.friend=false;friend.visible=false;enemies.forEach(e=>{e.state='off';e.g.visible=false});items.forEach(it=>{const keep=stage===2?(/^doc[0-2]$/.test(it.id)||it.id.startsWith('bat')):false;it.taken=!keep;it.mesh.visible=keep;it.h.visible=keep;if(stage===2&&/^doc[0-2]$/.test(it.id))it.name='طرد توصيل'});P.x=-19;P.z=27;P.yaw=0;P.pitch=-.12;if(stage>=3){racePoints.forEach(p=>p.ring.visible=true);S.light=false}else racePoints.forEach(p=>p.ring.visible=false)}playUI();resize();if(stage===3)say('المرحلة ٣: اعبر الحلقات بالترتيب قبل انتهاء الوقت!',5);else if(stage===2)say('المرحلة ٢: اجمع ٣ طرود ثم ارجع لسيارة الفريق.',5);else if(stage===4)say('المرحلة ٤: اركب سيارة واعبر نقاط المدينة بالترتيب!',5);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}else if(innerHeight>innerWidth)say('الأفضل تقلب الهاتف بالعرض.',5)}
 function start(){startStage(1)}
-function startFreeRoam(){stage=0;audioInit();reset();S.time=999999;S.light=false;S.power=true;S.friend=false;items.forEach(it=>{it.taken=true;it.mesh.visible=it.h.visible=false});enemies.forEach(e=>{e.state='off';e.g.visible=false});driving=null;hero.visible=true;playUI();resize();say('أهلاً بك في Rida City — المدينة مفتوحة للتجول والقيادة.',4);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}}
+function startFreeRoam(){stage=0;audioInit();reset();S.time=999999;S.light=false;S.power=true;S.friend=false;items.forEach(it=>{it.taken=true;it.mesh.visible=it.h.visible=false});enemies.forEach(e=>{e.state='off';e.g.visible=false});driving=null;hero.visible=true;playUI();resize();say('أهلاً بك في GTA IRAQ CITY — المدينة مفتوحة للتجول والقيادة.',4);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}}
 function pause(){if(mode!=='play')return;mode='pause';unlock();keys.clear();screen('pause');if(AC)AC.suspend()}
 function resume(){if(AC)AC.resume();playUI()}
 function toMenu(){driving=null;mode='menu';unlock();if(AC)AC.suspend();screen('menu');$('hud').hidden=$('touch').hidden=true;showBest()}
@@ -461,8 +461,23 @@ $('helpBtn').onclick=()=>screen('help');$('helpBack').onclick=()=>screen('menu')
 $('resume').onclick=resume;$('pMenu').onclick=$('eMenu').onclick=toMenu;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
+/* ---------- GTA IRAQ CITY day/night cycle ---------- */
+let worldClock=0;
+const skyDay=new THREE.Color(0x8fb9d8),skyNight=new THREE.Color(0x101a32);
+const fogDay=new THREE.Color(0x9bbbd0),fogNight=new THREE.Color(0x182238);
+function updateDayNight(dt){
+ worldClock=(worldClock+dt/240)%1;
+ const sun=Math.max(0,Math.sin(worldClock*Math.PI*2-Math.PI/2));
+ const night=1-Math.max(0,Math.min(1,(sun+.12)/.42));
+ const sky=skyDay.clone().lerp(skyNight,night);
+ const fogColor=fogDay.clone().lerp(fogNight,night);
+ scene.background.copy(sky);scene.fog.color.copy(fogColor);
+ hemi.intensity=(.95-night*.48)*CFG.bright;
+ moon.intensity=(.28+Math.max(0,sun)*.92)*CFG.bright;
+ moon.color.set(night>.65?0x9eb8ff:0xffe2b2);
+}
 let last=performance.now(),acc=0,frames=0;
-function loop(now){requestAnimationFrame(loop);const real=(now-last)/1000,dt=Math.min(.05,real);last=now;
+function loop(now){requestAnimationFrame(loop);const real=(now-last)/1000,dt=Math.min(.05,real);last=now;updateDayNight(dt);
  if(mode==='play')update(dt);
  if(mode==='pause'||mode==='end'){renderer.render(scene,camera);return}
  view(now/1000);renderer.render(scene,camera);
