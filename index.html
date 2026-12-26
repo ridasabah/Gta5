@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>URBAN CITY — SURVIVAL</title>
+<title>RIDA CITY — OPEN WORLD</title>
 <meta name="claude:search" content="لعبة مدينة ثلاثية الأبعاد للمتصفح: استكشف الشوارع، اجمع الأدلة، شغّل الكهرباء، ونجّ صديقك. 3D urban survival game.">
 <style>
 :root{--acc:#e8473f;--tx:#eee;--pn:#0d1016e6}
@@ -27,9 +27,10 @@ h2{font-size:24px;margin-bottom:8px}p{line-height:1.7;color:#c9ced8;font-size:14
 .opt select,.opt input{background:#222833;border:0;border-radius:6px;padding:4px;max-width:55%}
 </style>
 <div class="screen" id="menu"><div class="box">
- <h1>URBAN<br>CITY</h1>
- <p>حملة من ٣ مراحل داخل مدينة مفتوحة: إنقاذ، توصيل، وسباق شوارع.</p>
- <button class="btn p" id="start">Start — ابدأ</button>
+ <h1>RIDA<br>CITY</h1>
+ <p>عالم مفتوح ثلاثي الأبعاد — تجوّل بالمدينة، اسوق السيارات، واكتشف المهام.</p>
+ <button class="btn p" id="freeRoam">دخول العالم المفتوح</button>
+ <button class="btn" id="start">ابدأ طور المهام</button>
  <button class="btn" id="setBtn">Settings — الإعدادات</button>
  <button class="btn" id="helpBtn">طريقة اللعب</button>
  <p id="best"></p>
@@ -42,9 +43,9 @@ h2{font-size:24px;margin-bottom:8px}p{line-height:1.7;color:#c9ced8;font-size:14
  <label class="opt">عكس النظر العمودي<input type="checkbox" id="inv"></label>
  <button class="btn p" id="setBack">رجوع</button></div></div>
 <div class="screen" id="help" hidden><div class="box"><h2>طريقة اللعب</h2>
- <p><b>الحاسبة:</b> WASD للمشي، Shift للركض، Space للقفز، الماوس للكاميرا (اضغط على الشاشة، أو اسحب)، F للمصباح، E للتفاعل، V لتغيير المنظور، Esc للإيقاف.</p>
- <p><b>الهاتف:</b> العصا يسار للمشي، اسحب يمين للنظر، والأزرار للقفز والركض والمصباح والتفاعل. الأفضل تقلب الهاتف بالعرض.</p>
- <p>المرحلة ١: اجمع المفاتيح وشغّل الكهرباء وساعد صديقك. المرحلة ٢: اجمع ٣ طرود وسلّمها. المرحلة ٣: اعبر ٥ نقاط سباق قبل انتهاء الوقت.</p><p style="opacity:.65;font-size:11px">نموذج الشخصية: Mannequin Man by vinish.dev · CC BY 4.0</p>
+ <p><b>الحاسبة:</b> WASD للحركة، Shift للركض، E للدخول أو الخروج من السيارة والتفاعل، الماوس للنظر، V لتغيير المنظور، Esc للإيقاف.</p>
+ <p><b>الهاتف:</b> العصا يسار للحركة والقيادة، اسحب يمين للنظر، وزر التفاعل للدخول والخروج من السيارات.</p>
+ <p>العالم المفتوح للتجول والقيادة بحرية. وطور المهام يحتوي على ثلاث مهمات منفصلة.</p><p style="opacity:.65;font-size:11px">نموذج الشخصية: Mannequin Man by vinish.dev · CC BY 4.0</p>
  <button class="btn p" id="helpBack">رجوع</button></div></div>
 <div class="screen" id="pause" hidden><div class="box"><h2>متوقفة</h2>
  <button class="btn p" id="resume">متابعة</button><button class="btn" id="pRestart">Restart — إعادة</button>
@@ -103,10 +104,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- renderer ---------- */
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!TOUCH,powerPreference:'high-performance'});
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1220);scene.fog=new THREE.FogExp2(0x0b1220,.024);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb9d8);scene.fog=new THREE.FogExp2(0x9bbbd0,.006);
 const camera=new THREE.PerspectiveCamera(68,1,.1,220);scene.add(camera);
-const hemi=new THREE.HemisphereLight(0x6a86b8,0x241c16,.75);scene.add(hemi);
-const moon=new THREE.DirectionalLight(0x8fa8d8,.55);moon.shadow.mapSize.set(1024,1024);
+const hemi=new THREE.HemisphereLight(0xd8edff,0x67513a,1.15);scene.add(hemi);
+const moon=new THREE.DirectionalLight(0xffe2b2,1.25);moon.shadow.mapSize.set(1024,1024);
 Object.assign(moon.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:120});moon.shadow.bias=-.0008;scene.add(moon,moon.target);
 const flash=new THREE.SpotLight(0xfff2cc,0,34,.48,.45,1.2);flash.shadow.mapSize.set(512,512);flash.shadow.bias=-.001;scene.add(flash,flash.target);
 const pool=[0,1,2,3,4].map(()=>{const l=new THREE.PointLight(0xffb45a,0,18,1.6);scene.add(l);return l});
@@ -144,10 +145,7 @@ for(let i=0;i<5;i++)for(let j=0;j<5;j++){const x=C(i),z=C(j);box(22,.12,22,M.pav
 /* road markings */
 for(const l of LINES)for(let t=-78;t<80;t+=8){if(LINES.some(k=>Math.abs(t-k)<6))continue;box(.22,.02,3,M.paint,l,.012,t,world,false);box(3,.02,.22,M.paint,t,.012,l,world,false)}
 /* border wall and gate */
-const GX=-16;
-block(174,6,2,M.wall,0,88);block(2,6,174,M.wall,-88,0);block(2,6,174,M.wall,88,0);
-block(GX-4+87,6,2,M.wall,(-87+GX-4)/2,-88);block(87-(GX+4),6,2,M.wall,(GX+4+87)/2,-88);
-block(8,6,1,M.wall,GX,-96);block(1,6,8,M.wall,GX-4.5,-92);block(1,6,8,M.wall,GX+4.5,-92);
+const GX=-16; // حدود العالم مفتوحة، بدون جدران تحاصر اللاعب
 box(1.4,8,2.4,M.metal,GX-4.4,4,-88);box(1.4,8,2.4,M.metal,GX+4.4,4,-88);box(10,.9,1,M.metal,GX,7.8,-88);
 const gate=new THREE.Group();world.add(gate);for(let k=-3.5;k<=3.5;k+=.7)box(.18,6,.18,M.metal,GX+k,3,-88,gate);box(7.6,.3,.3,M.rust,GX,4.5,-88,gate);box(7.6,.3,.3,M.rust,GX,1.5,-88,gate);
 const gateCol=solid(GX,-88,8,.6,9);
@@ -172,10 +170,15 @@ function tree(x,z){block(.6,3,.6,M.wood,x,z);for(let k=0;k<5;k++){const b=box(2.
 for(const[x,z]of[[-8,-8],[8,-8],[-8,8],[8,8],[0,-9],[-9,1]])tree(x,z);
 for(const[x,z]of[[-6,6],[6,-6]]){block(3,.6,.8,M.wood,x,z);box(3,.6,.15,M.wood,x,.95,z-.35)}
 /* cars, crates, debris */
-const WHEEL=new THREE.CylinderGeometry(.42,.42,.3,10);
-function car(x,z,rot,m){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot?Math.PI/2:0;world.add(g);box(2,.7,4.4,m,0,.75,0,g);box(1.85,.65,2.2,m,0,1.4,-.2,g);box(1.9,.45,2,M.glass,0,1.42,-.2,g);
- for(const a of[-1,1])for(const b of[-1.4,1.4]){const w=new THREE.Mesh(WHEEL,M.dark);w.rotation.z=Math.PI/2;w.position.set(a,.42,b);g.add(w)}
- solid(x,z,rot?4.4:2,rot?2:4.4,1.5);return g}
+const WHEEL=new THREE.CylinderGeometry(.42,.42,.34,16),vehicles=[];
+function car(x,z,rot,m){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot?Math.PI/2:0;world.add(g);
+ box(2.05,.62,4.5,m,0,.72,0,g);box(1.78,.72,2.25,m,0,1.34,-.18,g);box(1.72,.55,1.95,M.glass,0,1.38,-.18,g);
+ box(1.82,.12,1.9,M.dark,0,1.02,-.18,g);box(1.7,.1,.45,M.dark,0,1.72,-1.0,g);
+ box(1.9,.16,.22,M.metal,0,.48,-2.22,g);box(1.9,.16,.22,M.metal,0,.48,2.22,g);
+ for(const a of[-1,1]){box(.28,.2,.18,M.bulb,a*.72,.92,-2.28,g);box(.28,.2,.18,M.red,a*.72,.92,2.28,g);box(.08,.3,1.5,M.metal,a*1.03,1.08,0,g)}
+ box(1.1,.22,.08,M.dark,0,.75,-2.29,g);
+ const wheels=[];for(const a of[-1,1])for(const b of[-1.45,1.45]){const w=new THREE.Mesh(WHEEL,M.dark);w.rotation.z=Math.PI/2;w.position.set(a,.42,b);g.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.36,12),M.metal);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);g.add(hub);wheels.push(w,hub)}
+ const col=solid(x,z,rot?4.5:2.05,rot?2.05:4.5,1.55);g.userData={collider:col,wheels,speed:0,driveable:true};vehicles.push(g);return g}
 const pcar=car(-19,22,false,M.white);box(.5,.2,.3,M.red,-.35,1.82,-.2,pcar);box(.5,.2,.3,M.blue,.35,1.82,-.2,pcar);
 const alarmCar=car(19.2,40,false,M.blue);
 const carM=[M.red,M.blue,M.rust,M.white,M.green];
@@ -216,6 +219,8 @@ function humanoid(body,legs,head){const g=new THREE.Group();const limb=(w,h,m,x,
 const mixers=[];
 function walk(g,t,amp){if(g.userData.actions){const name=amp>.8?'Run':amp>0?'Walk':'Idle';const next=g.userData.actions[name]||g.userData.actions.Idle||g.userData.actions.Walk;if(next&&g.userData.current!==next){if(g.userData.current)g.userData.current.fadeOut(.18);next.reset().fadeIn(.18).play();g.userData.current=next}return}const p=g.userData.parts;if(!p)return;const s=Math.sin(t)*amp;p[0].rotation.x=s;p[1].rotation.x=-s;p[2].rotation.x=-s*.8;p[3].rotation.x=s*.8}
 const hero=humanoid(M.jacket,M.pants,M.skin),friend=humanoid(M.blue,M.dark,M.skin);
+const pedestrians=[];
+for(let i=0;i<14;i++){const colors=[M.blue,M.green,M.rust,M.jacket,M.white];const npc=humanoid(colors[i%colors.length],M.pants,M.skin);npc.position.set(-68+(i*19)%136,0,-65+(i*31)%130);npc.rotation.y=rnd()*6.28;pedestrians.push({g:npc,x:npc.position.x,z:npc.position.z,dir:rnd()*6.28,t:2+rnd()*5,anim:rnd()*10})}
 function ghost(){const g=humanoid(M.shadow,M.shadow,M.shadow);g.scale.set(1,1.2,1);return g}
 const enemies=[0,1,2,3].map(()=>({g:ghost(),x:0,z:0,wp:null,t:0,state:'off',stun:0,speed:0,anim:0}));
 const racePoints=[{x:16,z:48},{x:-16,z:16},{x:-48,z:-16},{x:16,z:-48},{x:-16,z:-80}];
@@ -249,14 +254,14 @@ const SFX={step:()=>hiss(.08,260,.35),pick:()=>[660,880,1320].forEach((f,i)=>ton
 
 /* ---------- state ---------- */
 const P={x:16,y:0,z:70,vy:0,yaw:0,pitch:-.12,face:0,ground:true};
-let S=null,mode='menu',first=false,msgT=0,navT=0;
+let S=null,mode='menu',first=false,msgT=0,navT=0,driving=null;
 function say(t,sec=3.5){$('msg').textContent=t;$('msg').style.opacity=1;msgT=sec}
 function setDoor(s,open){s.col.on=!open;s.open=open}
 function reset(){
  S={time:stage===3?180:stage===2?300:600,bat:100,light:true,sta:100,hp:3,inv:new Set(),docs:0,power:false,panel:false,gateOpen:false,friend:false,invul:0,tired:false,events:new Set(),scare:0,blackout:0,anim:0,stepT:0,heartT:0,hudT:0,checkpoint:0};
  Object.assign(P,{x:16,y:0,z:70,vy:0,yaw:0,pitch:-.12,face:0,ground:true});
  for(const it of items){it.taken=false;it.mesh.visible=it.h.visible=true}
- for(const s of[police,power,house]){setDoor(s,false);s.door.position.x=s.x}
+ for(const s of[police,power,house]){setDoor(s,false);s.door.position.x=s.x}driving=null;vehicles.forEach(v=>{v.userData.speed=0;v.userData.collider.on=true});
  gateCol.on=true;gate.position.y=0;gateLamp.material.color.set(0xff2020);panelLamp.material.color.set(0xff2222);
  Object.assign(friend.position,{x:C(1),y:0,z:C(0)-1});friend.rotation.y=Math.PI;
  const spawns=[[-16,0],[48,-48],[-48,-80],[16,-16]];
@@ -264,6 +269,7 @@ function reset(){
  first=false;$('scare').hidden=true;keys.clear();stick.x=stick.y=0;run=false;$('bRun').classList.remove('on');buildNav();say('دوّر على المفتاح الأحمر يم سيارة الشرطة. اتبع النقطة الصفراء.',6)}
 const has=k=>S.inv.has(k);
 function objective(){
+ if(stage===0)return{t:driving?'تجوّل بالسيارة — E للخروج':'تجوّل بحرية أو اقترب من سيارة واضغط E للقيادة',x:driving?driving.position.x:24,z:driving?driving.position.z:18};
  if(stage===2){const it=items.find(q=>/^doc[0-2]$/.test(q.id)&&!q.taken);if(it)return{t:'اجمع الطرد التالي من المدينة',x:it.x,z:it.z};return{t:'ارجع لسيارة الفريق وسلّم الطرود',x:-19,z:22}}
  if(stage===3){const pt=racePoints[Math.min(S.checkpoint,racePoints.length-1)];return{t:'سباق المدينة: نقطة '+Math.min(S.checkpoint+1,racePoints.length)+' من '+racePoints.length,x:pt.x,z:pt.z}}
  if(!has('redKey')&&!police.open)return{t:'خذ المفتاح الأحمر يم سيارة الشرطة',x:-16.8,z:22};
@@ -277,6 +283,7 @@ function objective(){
  return{t:'وصل للمخرج واعبر البوابة',x:GX,z:-93}}
 function interactable(){
  const near=(x,z,r=2.4)=>Math.hypot(P.x-x,P.z-z)<r;
+ if(stage===0){if(driving)return{label:'اخرج من السيارة',do(){const v=driving;v.userData.collider.on=true;P.x=v.position.x+2.2;P.z=v.position.z;P.yaw=v.rotation.y;driving=null;hero.visible=true;say('نزلت من السيارة',1.5)}};const v=vehicles.find(q=>Math.hypot(P.x-q.position.x,P.z-q.position.z)<3.2);if(v)return{label:'اركب السيارة',do(){driving=v;v.userData.collider.on=false;P.x=v.position.x;P.z=v.position.z;P.yaw=v.rotation.y;hero.visible=false;say('قد السيارة — W للتقدم و A/D للتوجيه',2.5)}};}
  if(stage===2&&S.docs>=3&&near(-19,22,3.5))return{label:'سلّم الطرود لسيارة الفريق',do(){finish(true)}};
  for(const it of items)if(!it.taken&&near(it.x,it.z,1.9)&&Math.abs(P.y+1-it.y)<2)return{label:'خذ '+it.name,do(){take(it)}};
  const doors=[[police,'redKey','المفتاح الأحمر'],[power,'blueKey','المفتاح الأزرق'],[house,'houseKey','مفتاح البيت (دوّر بمركز الشرطة)']];
@@ -335,15 +342,22 @@ function use(){const a=interactable();if(a)a.do()}
 
 /* ---------- update ---------- */
 function events(){const used=600-S.time,once=(k,c,f)=>{if(c&&!S.events.has(k)){S.events.add(k);f()}};
- once('whisper',used>25,()=>{SFX.whisper();say('…شي يهمس وراك',3)});
- once('alarm',Math.hypot(P.x-19,P.z-40)<8,()=>{SFX.alarm();say('🚨 إنذار السيارة! المطاردين سمعته',3);for(const e of enemies.slice(0,2))e.state='chase'});
+ // No horror events in the open-world direction
+ once('alarm',false&&Math.hypot(P.x-19,P.z-40)<8,()=>{SFX.alarm();say('🚨 إنذار السيارة! المطاردين سمعته',3);for(const e of enemies.slice(0,2))e.state='chase'});
  once('crash',Math.hypot(P.x+16,P.z-24)<11&&has('redKey'),()=>{SFX.crash();S.shake=1;say('شي ثگيل وگع قريب منك!',3)});
- once('face',police.open&&(has('fuse')),()=>{S.scare=.7;SFX.scream()});
- once('black',used>240&&!S.power,()=>{S.blackout=18;SFX.crash();say('انطفت كل أضوية الشوارع…',4)});
- once('third',used>300,()=>{wake(enemies[2]);SFX.growl();say('المطاردين دتكثر',3)});
- once('two',S.time<120,()=>{wake(enemies[3]);SFX.alarm();say('⚠️ باقي دقيقتين!',4)});
- once('gatefear',S.power&&P.z<-48,()=>{S.scare=.45;SFX.scream()})}
+ once('face',false&&police.open&&(has('fuse')),()=>{S.scare=.7;SFX.scream()});
+ once('black',false&&used>240&&!S.power,()=>{S.blackout=18;SFX.crash();say('انطفت كل أضوية الشوارع…',4)});
+ once('third',false&&used>300,()=>{wake(enemies[2]);SFX.growl();say('المطاردين دتكثر',3)});
+ once('two',false&&S.time<120,()=>{wake(enemies[3]);SFX.alarm();say('⚠️ باقي دقيقتين!',4)});
+ once('gatefear',false&&S.power&&P.z<-48,()=>{S.scare=.45;SFX.scream()})}
 function update(dt){
+ if(stage===0){
+  let mx=stick.x,mz=stick.y;if(keys.has('KeyW')||keys.has('ArrowUp'))mz-=1;if(keys.has('KeyS')||keys.has('ArrowDown'))mz+=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))mx-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))mx+=1;const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len}
+  if(driving){const v=driving;let throttle=0;if(keys.has('KeyW')||keys.has('ArrowUp')||mz<-.15)throttle=1;if(keys.has('KeyS')||keys.has('ArrowDown')||mz>.15)throttle=-.7;v.userData.speed=clamp(v.userData.speed+throttle*dt*10,-8,18);v.userData.speed*=Math.pow(.985,dt*60);const steer=(keys.has('KeyA')||keys.has('ArrowLeft')||mx<-.15?1:0)-(keys.has('KeyD')||keys.has('ArrowRight')||mx>.15?1:0);v.rotation.y+=steer*dt*(v.userData.speed>=0?1:-1)*Math.min(1,Math.abs(v.userData.speed)/4)*1.8;v.position.x-=Math.sin(v.rotation.y)*v.userData.speed*dt;v.position.z-=Math.cos(v.rotation.y)*v.userData.speed*dt;for(const w of v.userData.wheels)w.rotation.x+=v.userData.speed*dt*1.8;const c=v.userData.collider;c.x0=v.position.x-(v.rotation.y%Math.PI?2.2:1);c.x1=v.position.x+(v.rotation.y%Math.PI?2.2:1);c.z0=v.position.z-(v.rotation.y%Math.PI?1:2.2);c.z1=v.position.z+(v.rotation.y%Math.PI?1:2.2);P.x=v.position.x;P.z=v.position.z;P.yaw=v.rotation.y;}
+  else{const sp=mx||mz?5.2:0,sn=Math.sin(P.yaw),cs=Math.cos(P.yaw),vx=(mx*cs+mz*sn)*sp,vz=(mz*cs-mx*sn)*sp;move(P,vx*dt,vz*dt,.42,P.y);if(len>.1)P.face=Math.atan2(-vx,-vz);hero.position.set(P.x,0,P.z);let df=P.face-hero.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));hero.rotation.y+=df*Math.min(1,dt*10);walk(hero,S.anim+=dt*5,len>.1?.55:0)}
+  for(const p of pedestrians){p.t-=dt;if(p.t<=0){p.t=2+rnd()*5;p.dir+=(rnd()-.5)*2.4}const nx=p.x-Math.sin(p.dir)*.55*dt,nz=p.z-Math.cos(p.dir)*.55*dt;if(Math.abs(nx)<84&&Math.abs(nz)<84){p.x=nx;p.z=nz;p.g.position.set(nx,0,nz);p.g.rotation.y=p.dir;p.anim+=dt*2;walk(p.g,p.anim,.35)}}
+  for(const mixer of mixers)mixer.update(dt);if((S.hudT-=dt)<=0){S.hudT=.15;hud(99)}return;
+ }
  S.time-=dt;if(S.time<=0){S.time=0;return finish(false,'time')}
  events();
  /* player */
@@ -366,7 +380,7 @@ function update(dt){
  if(S.friend){const f=friend.position,d=Math.hypot(P.x-f.x,P.z-f.z);if(d>2.6){if((navT-=dt)<=0||!S.fwp){navT=.25;S.fwp=path(f.x,f.z,P.x,P.z)}const w=S.fwp;if(w){const a=w.x-f.x,b=w.z-f.z,l=Math.hypot(a,b)||1,v=d>7?7:4.3;move(f,a/l*v*dt,b/l*v*dt,.3,0);friend.rotation.y=Math.atan2(-a,-b);if(l<.4)S.fwp=null;walk(friend,S.anim+=dt*3,.6)}}else walk(friend,0,0);}
  /* enemies */
  S.invul-=dt;let nearest=99;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
- for(const e of enemies){if(e.state==='off')continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);nearest=Math.min(nearest,d);
+ for(const e of enemies){if(stage===0||e.state==='off')continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);nearest=Math.min(nearest,d);
   const lit=S.light&&d<17&&(dx*fx+dz*fz)/(d||1)>.88&&sees(P.x,P.z,e.x,e.z);
   if(lit){e.stun+=dt;if(e.stun>2.2){SFX.growl();e.stun=0;e.state='flee';e.flee=5;e.wp=null}}else e.stun=Math.max(0,e.stun-dt*.5);
   if(e.state==='flee'){if((e.flee-=dt)<=0)e.state='roam'}
@@ -382,7 +396,7 @@ function update(dt){
  if(nearest<14&&(S.heartT-=dt)<=0){SFX.heart();S.heartT=.35+nearest/16}
  /* exit */
  if(stage===1&&S.gateOpen&&P.z<-90&&Math.abs(P.x-GX)<4)return finish(true);
- if(S.scare>0){S.scare-=dt;$('scare').hidden=S.scare<=0}
+ if(S.scare>0){S.scare-=dt;$('scare').hidden=true}
  S.blackout=Math.max(0,S.blackout-dt);S.shake=Math.max(0,(S.shake||0)-dt*2);
  if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
  if((S.hudT-=dt)<=0){S.hudT=.12;hud(nearest)}}
@@ -404,7 +418,7 @@ function view(t){
  for(const it of items)if(!it.taken){it.mesh.rotation.y=t*1.6;it.mesh.position.y=it.y+Math.sin(t*2+it.x)*.12;it.h.scale.setScalar(1+Math.sin(t*3)*.15)}}
 const mm=$('map').getContext('2d');
 function hud(nearest){
- const s=Math.ceil(S.time);$('timer').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('timer').style.color=s<120?'#ff5a4f':'#fff';
+ const s=Math.ceil(S.time);$('timer').textContent=stage===0?'FREE ROAM':String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('timer').style.color=s<120?'#ff5a4f':'#fff';
  $('bat').style.width=S.bat+'%';$('batN').textContent=Math.ceil(S.bat)+'%';$('sta').style.width=S.sta+'%';$('hp').textContent='❤'.repeat(S.hp)+'♡'.repeat(3-S.hp);$('docs').textContent=S.docs+'/5';
  const names={redKey:'🔴 مفتاح',blueKey:'🔵 مفتاح',goldKey:'🟡 مفتاح',houseKey:'🟢 مفتاح',fuse:'🟠 فيوز'};$('inv2').textContent=[...S.inv].map(k=>names[k]).join(' · ');
  const o=objective(),dist=Math.round(Math.hypot(o.x-P.x,o.z-P.z));
@@ -436,11 +450,12 @@ let backTo='menu';
 function playUI(){screen(null);$('hud').hidden=false;$('touch').hidden=!TOUCH;mode='play'}
 function startStage(n){stage=n;audioInit();reset();racePoints.forEach(p=>p.ring.visible=stage===3);if(stage>1){S.power=true;S.panel=true;S.friend=false;friend.visible=false;enemies.forEach(e=>{e.state='off';e.g.visible=false});items.forEach(it=>{const keep=stage===2?(/^doc[0-2]$/.test(it.id)||it.id.startsWith('bat')):false;it.taken=!keep;it.mesh.visible=keep;it.h.visible=keep;if(stage===2&&/^doc[0-2]$/.test(it.id))it.name='طرد توصيل'});P.x=-19;P.z=27;P.yaw=0;P.pitch=-.12;if(stage===3){racePoints.forEach(p=>p.ring.visible=true);S.light=false}else racePoints.forEach(p=>p.ring.visible=false)}playUI();resize();if(stage===3)say('المرحلة ٣: اعبر الحلقات بالترتيب قبل انتهاء الوقت!',5);else if(stage===2)say('المرحلة ٢: اجمع ٣ طرود ثم ارجع لسيارة الفريق.',5);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}else if(innerHeight>innerWidth)say('الأفضل تقلب الهاتف بالعرض.',5)}
 function start(){startStage(1)}
+function startFreeRoam(){stage=0;audioInit();reset();S.time=999999;S.light=false;S.power=true;S.friend=false;items.forEach(it=>{it.taken=true;it.mesh.visible=it.h.visible=false});enemies.forEach(e=>{e.state='off';e.g.visible=false});driving=null;hero.visible=true;playUI();resize();say('أهلاً بك في Rida City — المدينة مفتوحة للتجول والقيادة.',4);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}}
 function pause(){if(mode!=='play')return;mode='pause';unlock();keys.clear();screen('pause');if(AC)AC.suspend()}
 function resume(){if(AC)AC.resume();playUI()}
-function toMenu(){mode='menu';unlock();if(AC)AC.suspend();screen('menu');$('hud').hidden=$('touch').hidden=true;showBest()}
+function toMenu(){driving=null;mode='menu';unlock();if(AC)AC.suspend();screen('menu');$('hud').hidden=$('touch').hidden=true;showBest()}
 function showBest(){const b=store.get('best');$('best').textContent=b?`أفضل وقت: ${b/60|0}:${String(b%60).padStart(2,'0')}`:''}
-$('start').onclick=$('pRestart').onclick=$('eRestart').onclick=start;$('nextStage').onclick=()=>startStage(Math.min(3,stage+1));$('clearMenu').onclick=toMenu;
+$('start').onclick=$('pRestart').onclick=$('eRestart').onclick=start;$('freeRoam').onclick=startFreeRoam;$('nextStage').onclick=()=>startStage(Math.min(3,stage+1));$('clearMenu').onclick=toMenu;
 $('setBtn').onclick=()=>{backTo='menu';screen('settings')};$('pSet').onclick=()=>{backTo='pause';screen('settings')};$('setBack').onclick=()=>screen(backTo);
 $('helpBtn').onclick=()=>screen('help');$('helpBack').onclick=()=>screen('menu');
 $('resume').onclick=resume;$('pMenu').onclick=$('eMenu').onclick=toMenu;
