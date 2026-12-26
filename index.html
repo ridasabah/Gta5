@@ -256,13 +256,10 @@ item('goldKey','مفتاح البوابة الذهبي',76,76,keyMesh(0xffd54a),
 [[16,52],[-16,44],[4,8],[C(0),C(3)-4],[48,-16],[C(4)-5,C(1)+2],[-48,-30],[-16,-52],[48,48],[-76,-16]].forEach(([x,z],i)=>item('bat'+i,'بطارية',x,z,simple(.28,.5,.28,0x7cff6b),0x7cff6b,.7));
 
 /* ---------- audio ---------- */
-let AC=null,master,noiseBuf,drone=[];
-function audioInit(){
- // Audio is disabled on this build to ensure Safari/iPhone can enter the game.
- AC=null;master=null;noiseBuf=null;drone=[];
-}
-function tone(f,dur,type='sine',v=.2,to=null,delay=0){if(!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
-function hiss(dur,freq,v,q=1,delay=0){if(!AC)return;const t=AC.currentTime+delay,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+dur)}
+let drone=[];
+function audioInit(){}
+function tone(){}
+function hiss(){}
 const SFX={step:()=>hiss(.08,260,.35),pick:()=>[660,880,1320].forEach((f,i)=>tone(f,.18,'triangle',.2,null,i*.07)),door:()=>{tone(90,.9,'sawtooth',.14,180);hiss(.6,900,.15,8)},locked:()=>{tone(130,.1,'square',.12);tone(100,.14,'square',.12,null,.12)},jump:()=>hiss(.15,500,.25),hurt:()=>{tone(220,.4,'sawtooth',.35,60);hiss(.3,300,.5)},scream:()=>{tone(1400,1,'sawtooth',.22,300);tone(1470,1,'square',.14,340);hiss(.9,2200,.4,3)},whisper:()=>{for(let i=0;i<9;i++)hiss(.16,1800+Math.random()*2200,.12,9,i*.13)},alarm:()=>{for(let i=0;i<14;i++)tone(i%2?620:830,.25,'square',.09,null,i*.28)},crash:()=>{hiss(1.2,140,.9,.7);hiss(.5,3000,.25,1,.05);tone(70,.8,'sine',.5,30)},growl:()=>tone(75,.9,'sawtooth',.22,48),heart:()=>{tone(60,.13,'sine',.5);tone(52,.16,'sine',.4,null,.18)},power:()=>{tone(50,2,'sawtooth',.2,200);tone(800,.4,'square',.07,null,1.6)},click:()=>tone(1200,.04,'square',.08)};
 
 /* ---------- state ---------- */
@@ -454,7 +451,7 @@ let autoScale=1;
 function resize(){const pr=Math.min(devicePixelRatio||1,[.8,1.15,1.6][CFG.qual])*autoScale;renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?78:66;camera.updateProjectionMatrix()}
 function apply(){const sh=CFG.qual>0;renderer.shadowMap.enabled=sh;moon.castShadow=sh;flash.castShadow=CFG.qual>1;
  scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)});
- hemi.intensity=.75*CFG.bright;moon.intensity=.55*CFG.bright;if(master)master.gain.value=CFG.vol;autoScale=1;resize();store.set('cfg',CFG)}
+ hemi.intensity=.75*CFG.bright;moon.intensity=.55*CFG.bright;autoScale=1;resize();store.set('cfg',CFG)}
 addEventListener('resize',resize);
 for(const id of['qual','sens','vol','bright','inv']){const el=$(id);if(id==='inv')el.checked=CFG.inv;else el.value=CFG[id];el.addEventListener('input',()=>{CFG[id]=id==='inv'?el.checked:+el.value;apply()})}
 const SCREENS=['menu','settings','help','pause','stageClear','end'];
@@ -464,9 +461,9 @@ function playUI(){screen(null);$('hud').hidden=false;$('touch').hidden=!TOUCH;mo
 function startStage(n){stage=n;audioInit();reset();racePoints.forEach(p=>p.ring.visible=stage>=3);if(stage>1){S.power=true;S.panel=true;S.friend=false;friend.visible=false;enemies.forEach(e=>{e.state='off';e.g.visible=false});items.forEach(it=>{const keep=stage===2?(/^doc[0-2]$/.test(it.id)||it.id.startsWith('bat')):false;it.taken=!keep;it.mesh.visible=keep;it.h.visible=keep;if(stage===2&&/^doc[0-2]$/.test(it.id))it.name='طرد توصيل'});P.x=-19;P.z=27;P.yaw=0;P.pitch=-.12;if(stage>=3){racePoints.forEach(p=>p.ring.visible=true);S.light=false}else racePoints.forEach(p=>p.ring.visible=false)}playUI();resize();if(stage===3)say('المرحلة ٣: اعبر الحلقات بالترتيب قبل انتهاء الوقت!',5);else if(stage===2)say('المرحلة ٢: اجمع ٣ طرود ثم ارجع لسيارة الفريق.',5);else if(stage===4)say('المرحلة ٤: اركب سيارة واعبر نقاط المدينة بالترتيب!',5);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}else if(innerHeight>innerWidth)say('الأفضل تقلب الهاتف بالعرض.',5)}
 function start(){startStage(1)}
 function startFreeRoam(){stage=0;audioInit();reset();S.time=999999;S.light=false;S.power=true;S.friend=false;items.forEach(it=>{it.taken=true;it.mesh.visible=it.h.visible=false});enemies.forEach(e=>{e.state='off';e.g.visible=false});driving=null;hero.visible=true;playUI();resize();say('أهلاً بك في GTA IRAQ CITY — المدينة مفتوحة للتجول والقيادة.',4);if(!TOUCH){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}}
-function pause(){if(mode!=='play')return;mode='pause';unlock();keys.clear();screen('pause');if(AC)AC.suspend()}
-function resume(){if(AC)AC.resume();playUI()}
-function toMenu(){driving=null;mode='menu';unlock();if(AC)AC.suspend();screen('menu');$('hud').hidden=$('touch').hidden=true;showBest()}
+function pause(){if(mode!=='play')return;mode='pause';unlock();keys.clear();screen('pause');}
+function resume(){playUI()}
+function toMenu(){driving=null;mode='menu';unlock();screen('menu');$('hud').hidden=$('touch').hidden=true;showBest()}
 function showBest(){const b=store.get('best');$('best').textContent=b?`أفضل وقت: ${b/60|0}:${String(b%60).padStart(2,'0')}`:''}
 $('start').onclick=$('pRestart').onclick=$('eRestart').onclick=start;$('freeRoam').onclick=startFreeRoam;$('nextStage').onclick=()=>startStage(Math.min(4,stage+1));$('clearMenu').onclick=toMenu;
 $('setBtn').onclick=()=>{backTo='menu';screen('settings')};$('pSet').onclick=()=>{backTo='pause';screen('settings')};$('setBack').onclick=()=>screen(backTo);
