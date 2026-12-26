@@ -485,5 +485,20 @@ function loop(now){requestAnimationFrame(loop);const real=(now-last)/1000,dt=Mat
  acc+=real;frames++;if(acc>3){const fps=frames/acc;if(mode==='play'&&fps<27&&autoScale>.55){autoScale-=.15;resize()}acc=0;frames=0}}
 reset();apply();showBest();$('msg').textContent='';requestAnimationFrame(loop);
 </script>
+<script>
+/* Startup diagnostics and touch-safe menu fallback */
+(function(){
+ const showError=function(message){
+  let box=document.getElementById('startupError');
+  if(!box){box=document.createElement('div');box.id='startupError';box.style.cssText='position:fixed;z-index:99999;left:10px;right:10px;bottom:12px;padding:14px;background:#250d0d;color:#fff;border:2px solid #f66;border-radius:12px;font:14px/1.5 system-ui;direction:rtl;max-height:35vh;overflow:auto';document.body.appendChild(box)}
+  box.textContent='صار خطأ بمنع تشغيل اللعبة: '+String(message);
+ };
+ window.addEventListener('error',function(e){showError(e.message||'JavaScript error')});
+ window.addEventListener('unhandledrejection',function(e){showError(e.reason||'Promise error')});
+ function bind(id,fn){const el=document.getElementById(id);if(!el)return;el.addEventListener('click',function(e){try{if(typeof window[fn]!=='function')throw new Error('لم تكتمل تهيئة اللعبة؛ حدّث الصفحة وأرسل صورة رسالة الخطأ.');window[fn]()}catch(err){showError(err&&err.stack||err)}})}
+ bind('freeRoam','startFreeRoam');
+ bind('start','start');
+})();
+</script>
 </body>
 </html>
